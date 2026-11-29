@@ -35,7 +35,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // ============================================================
 
   function isValidEmail(email) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    // Same rules as the server, so the form doesn't accept an email
+    // that the API will later reject.
+    return email.length <= 254 && /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email);
   }
 
   function handleLabels(el) {

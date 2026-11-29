@@ -92,8 +92,10 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   // Dacă pagina se deschide direct cu un #hash, pornim de acolo.
-  if (window.location.hash) {
-    const initial = document.querySelector(window.location.hash);
+  // getElementById acceptă orice text, deci nu crăpăm la un hash ciudat.
+  if (window.location.hash && window.location.hash.length > 1) {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    const initial = document.getElementById(id);
     if (initial) setActive(linkFor(initial));
   }
 });

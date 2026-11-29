@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Răspunde — Artoria's Kingdom</title>
+  <link rel="icon" type="image/x-icon" href="/images/logo.png">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #0a0a0a;
+      color: #e0e0e0;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .card {
+      width: 100%;
+      max-width: 620px;
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      padding: 32px;
+    }
+    .logo {
+      display: block;
+      width: 70px;
+      margin: 0 auto 16px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      text-align: center;
+      color: #c9a84c;
+      font-size: 22px;
+      letter-spacing: 1px;
+    }
+    .muted { color: #888; font-size: 14px; line-height: 1.7; text-align: center; }
+    .muted strong { color: #ddd; }
+    .error {
+      margin: 18px 0;
+      padding: 12px 16px;
+      border: 1px solid #5a1f1f;
+      border-left: 3px solid #ff4d4f;
+      border-radius: 6px;
+      background: #1a0f0f;
+      color: #ff9c9c;
+      font-size: 14px;
+    }
+    label { display: block; margin: 22px 0 8px; color: #aaa; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; }
+    textarea {
+      width: 100%;
+      padding: 14px;
+      background: #0f0f0f;
+      color: #e0e0e0;
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1.6;
+      resize: vertical;
+    }
+    textarea:focus { outline: none; border-color: #c9a84c; }
+    .btn {
+      display: inline-block;
+      width: 100%;
+      margin-top: 18px;
+      padding: 13px 24px;
+      border: none;
+      border-radius: 6px;
+      background: #c9a84c;
+      color: #0a0a0a;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn:hover { opacity: 0.9; }
+    .hint { margin-top: 16px; color: #555; font-size: 12px; text-align: center; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img src="/images/logo.png" alt="Artoria's Kingdom" class="logo">
+
+    <% if (sent) { %>
+      <h1>Răspuns trimis ✅</h1>
+      <p class="muted">Emailul a plecat către persoana care ți-a scris, cu designul site-ului.</p>
+      <a class="btn" href="/">Înapoi pe site</a>
+    <% } else { %>
+      <h1>Răspunde la mesaj</h1>
+
+      <% if (error) { %>
+        <div class="error"><%= error %></div>
+      <% } %>
+
+      <% if (target) { %>
+        <p class="muted">
+          Către: <strong><%= target.nume || 'Anonim' %></strong> — <%= target.email %>
+        </p>
+
+        <form method="post" action="/admin/reply">
+          <input type="hidden" name="token" value="<%= token %>">
+          <label for="mesaj">Răspunsul tău</label>
+          <textarea id="mesaj" name="mesaj" rows="10" maxlength="10000" required placeholder="Scrie răspunsul aici..."></textarea>
+          <button type="submit" class="btn">Trimite răspunsul</button>
+        </form>
+
+        <p class="hint">Verifică adresa înainte să trimiți: emailul pleacă exact către ea. Linkul expiră în 30 de zile.</p>
+      <% } %>
+    <% } %>
+  </main>
+</body>
+</html>
