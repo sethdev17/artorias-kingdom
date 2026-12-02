@@ -1,15 +1,13 @@
-<!-- Card Saber + bulă de text animată (vezi /saber-bubble.js) -->
-<% if (indexHardActive) { %>
-<aside class="saber-widget saber-widget--maintenance" aria-label="Status indisponibil temporar">
-  <div class="saber-widget__profile">
-    <span class="saber-widget__maintenance-icon" aria-hidden="true">🛠️</span>
-    <h2 class="section-title saber-widget__name">Saber</h2>
-    <p class="saber-widget__role">Statisticile live sunt temporar indisponibile în timpul mentenanței. Revenim în curând.</p>
-  </div>
-</aside>
-<% } %>
-
-<aside class="saber-widget<%= indexHardActive ? ' is-hidden' : '' %>" id="saber-widget" aria-label="Status live comunitate și bot Saber">
+<!-- Card Saber + bulă de text animată (vezi /saber-bubble.js).
+     În mentenanță hard cardul rămâne vizibil, dar datele live sunt ascunse. -->
+<%
+  const saberUnavailable = Boolean(indexHardActive);
+  const cardStatusKey = saberUnavailable ? 'offline' : statusKey;
+  const cardStatusText = saberUnavailable ? 'Indisponibil' : statusLabels[statusKey];
+  const showPing = !saberUnavailable && hasBot && stats.ping !== null && statusKey !== 'offline';
+  const statValue = (value) => (saberUnavailable ? '—' : value);
+%>
+<aside class="saber-widget<%= saberUnavailable ? ' is-unavailable' : '' %>" id="saber-widget" aria-label="<%= saberUnavailable ? 'Card Saber — date live indisponibile în mentenanță' : 'Status live comunitate și bot Saber' %>">
   <div class="saber-bubble" id="saber-bubble" role="status" aria-live="polite" aria-atomic="true" hidden>
     <p class="saber-bubble__text" id="saber-bubble-text"></p>
     <span class="saber-bubble__caret" id="saber-bubble-caret" aria-hidden="true"></span>
@@ -26,16 +24,22 @@
       >
       <span
         id="saber-status-dot"
-        class="saber-status-dot saber-status-dot--<%= statusKey %>"
+        class="saber-status-dot saber-status-dot--<%= cardStatusKey %>"
         aria-hidden="true"
       ></span>
       <span class="saber-pat-hint" aria-hidden="true">pat pat</span>
     </button>
     <h2 class="section-title saber-widget__name notranslate" id="saber-bot-name"><%= stats.botName || 'Saber' %></h2>
-    <span class="saber-badge saber-badge--<%= statusKey %>" id="saber-status-badge">
-      <span id="saber-status-text"><%= statusLabels[statusKey] %></span><span class="notranslate" id="saber-ping" <%= (hasBot && stats.ping !== null && statusKey !== 'offline') ? '' : 'hidden' %>><%= (hasBot && stats.ping !== null && statusKey !== 'offline') ? ` · ${stats.ping} ms` : '' %></span>
+    <span class="saber-badge saber-badge--<%= cardStatusKey %>" id="saber-status-badge">
+      <span id="saber-status-text"><%= cardStatusText %></span><span class="notranslate" id="saber-ping" <%= showPing ? '' : 'hidden' %>><%= showPing ? ` · ${stats.ping} ms` : '' %></span>
     </span>
-    <p class="saber-widget__role">Asistent AI, moderare &amp; mini-jocuri pe Artoria's Kingdom</p>
+    <p class="saber-widget__role">
+      <% if (saberUnavailable) { %>
+        Datele live sunt temporar indisponibile în timpul mentenanței.
+      <% } else { %>
+        Asistent AI, moderare &amp; mini-jocuri pe Artoria's Kingdom
+      <% } %>
+    </p>
   </div>
 
   <div class="saber-widget__divider" aria-hidden="true"></div>
@@ -43,25 +47,25 @@
   <div class="saber-widget__stats">
     <div class="saber-stat">
       <span class="saber-stat__label">Membri online</span>
-      <span class="saber-stat__value notranslate" id="saber-online-members"><%= hasBot ? stats.onlineMembers : '—' %></span>
+      <span class="saber-stat__value notranslate" id="saber-online-members"><%= statValue(hasBot ? stats.onlineMembers : '—') %></span>
     </div>
     <div class="saber-stat">
       <span class="saber-stat__label">Total membri</span>
-      <span class="saber-stat__value notranslate" id="saber-total-members"><%= hasBot ? stats.totalMembers : '—' %></span>
+      <span class="saber-stat__value notranslate" id="saber-total-members"><%= statValue(hasBot ? stats.totalMembers : '—') %></span>
     </div>
-    <a class="saber-stat saber-stat--link" href="/comenzi-saber" aria-label="Vezi toate comenzile Saber">
-      <span class="saber-stat__label">Comenzi Saber<span class="saber-stat__hint">Vezi toate comenzile →</span></span>
-      <span class="saber-stat__value notranslate" id="saber-commands-count"><%= (hasBot && stats.commandsCount !== null) ? stats.commandsCount : '—' %></span>
+    <a class="saber-stat saber-stat--link<%= saberUnavailable ? ' is-available' : '' %>" href="/comenzi-saber" aria-label="Vezi toate comenzile Saber">
+      <span class="saber-stat__label">Comenzi Saber<span class="saber-stat__hint"><%= saberUnavailable ? 'Disponibile și în mentenanță →' : 'Vezi toate comenzile →' %></span></span>
+      <span class="saber-stat__value notranslate" id="saber-commands-count"><%= statValue((hasBot && stats.commandsCount !== null) ? stats.commandsCount : '—') %></span>
     </a>
     <div class="saber-stat">
       <span class="saber-stat__label">Activi ieri</span>
-      <span class="saber-stat__value notranslate" id="saber-active-yesterday"><%= (hasBot && stats.activeYesterday !== null) ? stats.activeYesterday : '—' %></span>
+      <span class="saber-stat__value notranslate" id="saber-active-yesterday"><%= statValue((hasBot && stats.activeYesterday !== null) ? stats.activeYesterday : '—') %></span>
     </div>
   </div>
 
-  <div class="saber-monster" id="saber-monster" <%= stats.activeMonster ? '' : 'hidden' %>>
+  <div class="saber-monster" id="saber-monster" <%= (!saberUnavailable && stats.activeMonster) ? '' : 'hidden' %>>
     <span class="saber-monster__icon" aria-hidden="true">⚔️</span>
-    <span class="saber-monster__text" id="saber-monster-text"><% if (stats.activeMonster) { %>Luptă activă: <strong class="notranslate"><%= stats.activeMonster.name %></strong> (<span class="notranslate"><%= stats.activeMonster.hp %> / <%= stats.activeMonster.maxHp %> HP</span>)<% } %></span>
+    <span class="saber-monster__text" id="saber-monster-text"><% if (!saberUnavailable && stats.activeMonster) { %>Luptă activă: <strong class="notranslate"><%= stats.activeMonster.name %></strong> (<span class="notranslate"><%= stats.activeMonster.hp %> / <%= stats.activeMonster.maxHp %> HP</span>)<% } %></span>
   </div>
 
   <a href="<%= indexInviteBlocked ? '#' : discordInvite %>"<% if (!indexInviteBlocked) { %> target="_blank" rel="noopener noreferrer"<% } %> class="discord-link saber-widget__cta<%= indexInviteBlocked ? ' is-disabled' : '' %>"<% if (indexInviteBlocked) { %> aria-disabled="true" tabindex="-1" data-maintenance-blocked="1" title="Invitațiile sunt temporar dezactivate (mentenanță)"<% } %>>Intră pe server pentru a interacționa cu mine</a>

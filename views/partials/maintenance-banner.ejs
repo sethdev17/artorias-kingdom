@@ -18,17 +18,14 @@
     <%= maintenanceLine %>
   </span>
 
-  <!-- Ticker continuu: două benzi identice; animația mută exact o bandă,
-       deci bucla nu are salturi sau goluri. Este decorativ pentru cititoare. -->
+  <!-- Un singur mesaj care traversează banda de la dreapta la stânga.
+       Când iese complet pe stânga, reintră imediat pe dreapta, deci
+       bucla e continuă fără duplicate vizibile. -->
   <div class="maintenance-banner__marquee" aria-hidden="true">
-    <% for (let band = 0; band < 2; band += 1) { %>
-      <div class="maintenance-banner__track">
-        <% for (let item = 0; item < 4; item += 1) { %>
-          <span class="maintenance-banner__item"><%= maintenanceLine %></span>
-          <span class="maintenance-banner__separator">•</span>
-        <% } %>
-      </div>
-    <% } %>
+    <span class="maintenance-banner__item">
+      <span class="maintenance-banner__icon">🛠️</span>
+      <span><%= maintenanceLine %></span>
+    </span>
   </div>
 </div>
 <% } %>

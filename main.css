@@ -898,44 +898,31 @@ footer::before {
   border: 0;
 }
 
-/* Două benzi identice; animația mută exact o bandă, deci bucla e continuă. */
+/* Un singur mesaj care traversează banda: pornește complet în afara
+   ecranului (dreapta) și iese complet pe stânga, apoi reintră. */
 .maintenance-banner__marquee {
   display: flex;
   width: max-content;
-  animation: maintenance-marquee 48s linear infinite;
+  animation: maintenance-marquee 32s linear infinite;
   will-change: transform;
 }
 
-.maintenance-banner__track {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2.4rem;
-  min-width: 100vw;
-  padding: 0 2.4rem;
-}
-
 .maintenance-banner__item {
-  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
   white-space: nowrap;
 }
 
 .maintenance-banner__icon {
+  flex: 0 0 auto;
   font-size: 1rem;
-  flex: 0 0 auto;
-}
-
-.maintenance-banner__separator {
-  flex: 0 0 auto;
-  color: rgba(255, 215, 0, 0.55);
-  font-size: 0.9em;
   line-height: 1;
 }
 
 @keyframes maintenance-marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from { transform: translateX(calc(100vw + 100%)); }
+  to { transform: translateX(-100%); }
 }
 
 @media (max-width: 767px) {
@@ -944,9 +931,8 @@ footer::before {
     font-size: 0.82rem;
   }
 
-  .maintenance-banner__track {
-    gap: 1.6rem;
-    padding: 0 1.4rem;
+  .maintenance-banner__marquee {
+    animation-duration: 24s;
   }
 }
 
@@ -1486,24 +1472,41 @@ body.site-notice-open {
   display: none;
 }
 
-.saber-widget--maintenance {
-  text-align: center;
+/* Mentenanță hard: cardul rămâne, doar datele live sunt estompate. */
+.saber-widget.is-unavailable {
   border-color: rgba(255, 215, 0, 0.22);
 }
 
-.saber-widget--maintenance .saber-widget__role {
-  max-width: 34ch;
-  margin: 0.4rem auto 0;
-  color: var(--primary);
-  font-size: 0.86rem;
-  line-height: 1.6;
+.saber-widget.is-unavailable .saber-avatar {
+  filter: grayscale(0.6);
+  opacity: 0.85;
 }
 
-.saber-widget__maintenance-icon {
-  display: block;
-  font-size: 2.4rem;
-  line-height: 1;
-  margin-bottom: 0.6rem;
+.saber-widget.is-unavailable .saber-widget__role {
+  max-width: 30ch;
+  margin: 0.4rem auto 0;
+  color: #b9b5a8;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.saber-widget.is-unavailable .saber-stat__value {
+  color: #8f8b80;
+  opacity: 0.75;
+}
+
+/* Comenzile rămân accesibile, deci linkul nu se estompează. */
+.saber-widget.is-unavailable .saber-stat--link {
+  border-color: rgba(255, 215, 0, 0.4);
+}
+
+.saber-widget.is-unavailable .saber-stat--link .saber-stat__value {
+  color: var(--secondary-accent);
+  opacity: 1;
+}
+
+.saber-widget.is-unavailable .saber-stat--link .saber-stat__hint {
+  color: var(--secondary-accent);
 }
 
 .saber-widget__profile {

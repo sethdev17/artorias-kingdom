@@ -151,7 +151,7 @@
         <p>Intră pe server, scrie o comandă și vezi ce se întâmplă. Dacă ceva nu merge, întreabă pe canalul de suport.</p>
       </div>
       <div class="commands-cta__actions">
-        <a href="<%= discordInvite %>" target="_blank" rel="noopener noreferrer" class="discord-link">Intră pe Discord</a>
+        <a href="<%= discordInviteBlocked ? '#' : discordInvite %>"<% if (!discordInviteBlocked) { %> target="_blank" rel="noopener noreferrer"<% } %> class="discord-link<%= discordInviteBlocked ? ' is-disabled' : '' %>"<% if (discordInviteBlocked) { %> aria-disabled="true" tabindex="-1" data-maintenance-blocked="1" title="Invitațiile sunt temporar dezactivate (mentenanță)"<% } %>>Intră pe Discord</a>
         <a href="/" class="commands-cta__back">Înapoi la pagina principală</a>
       </div>
     </section>

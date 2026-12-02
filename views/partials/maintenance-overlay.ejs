@@ -1,6 +1,7 @@
 <!-- Overlay full-screen pentru mentenanța hard. Nu acoperă /health,
-     pentru că acela răspunde JSON și e folosit de monitorizare. -->
-<% if (typeof maintenanceHardActive !== 'undefined' && maintenanceHardActive && typeof siteMaintenance !== 'undefined' && siteMaintenance) { %>
+     pentru că acela răspunde JSON și e folosit de monitorizare.
+     Pagina de comenzi rămâne accesibilă fără overlay, fiind informativă. -->
+<% if (typeof maintenanceHardActive !== 'undefined' && maintenanceHardActive && typeof siteMaintenance !== 'undefined' && siteMaintenance && currentPage !== '/comenzi-saber') { %>
 <%
   const rawOverlayMessage = String(siteMaintenance.message || '').replace(/\s+/g, ' ').trim();
   const strippedOverlayMessage = rawOverlayMessage
