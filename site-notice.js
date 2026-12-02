@@ -46,20 +46,30 @@ const NOTICE = {
     }
   }
 
+  function activeNotice() {
+    if (typeof window !== "undefined" && window.__AK_NOTICE !== undefined) {
+      return window.__AK_NOTICE;
+    }
+    return NOTICE;
+  }
+
   function fill(box) {
+    const current = activeNotice();
+    if (!current) return;
+
     const eyebrow = document.getElementById("site-notice-eyebrow");
     const title = document.getElementById("site-notice-title");
     const body = document.getElementById("site-notice-body");
     const ok = document.getElementById("site-notice-ok");
     const link = document.getElementById("site-notice-link");
 
-    if (eyebrow) eyebrow.textContent = NOTICE.eyebrow || "";
-    if (title) title.textContent = NOTICE.title || "";
-    if (ok) ok.textContent = NOTICE.okLabel || "Am citit";
+    if (eyebrow) eyebrow.textContent = current.eyebrow || "";
+    if (title) title.textContent = current.title || "";
+    if (ok) ok.textContent = current.okLabel || "Am citit";
 
     if (body) {
       body.textContent = "";
-      (NOTICE.lines || []).forEach(function (line) {
+      (current.lines || []).forEach(function (line) {
         const p = document.createElement("p");
         p.textContent = line;
         body.appendChild(p);
@@ -67,9 +77,9 @@ const NOTICE = {
     }
 
     if (link) {
-      if (NOTICE.linkHref) {
-        link.textContent = NOTICE.linkLabel || "Află mai mult →";
-        link.setAttribute("href", NOTICE.linkHref);
+      if (current.linkHref) {
+        link.textContent = current.linkLabel || "Află mai mult →";
+        link.setAttribute("href", current.linkHref);
         link.hidden = false;
       } else {
         link.hidden = true;
@@ -78,15 +88,16 @@ const NOTICE = {
   }
 
   function hide() {
+    const current = activeNotice();
     const box = document.getElementById("site-notice");
     if (box) box.hidden = true;
-    write(STORAGE_KEY, NOTICE.version);
+    if (current && current.version) write(STORAGE_KEY, current.version);
     document.body.classList.remove("site-notice-open");
   }
 
   function show() {
     const box = document.getElementById("site-notice");
-    if (!box) return;
+    if (!box || !activeNotice()) return;
     fill(box);
     box.hidden = false;
     document.body.classList.add("site-notice-open");
@@ -95,7 +106,8 @@ const NOTICE = {
   }
 
   function maybeShow() {
-    if (!NOTICE.version || read(STORAGE_KEY) === NOTICE.version) return;
+    const current = activeNotice();
+    if (!current || !current.version || read(STORAGE_KEY) === current.version) return;
 
     // Așteptăm alegerea cookie-urilor ca să nu avem două ferestre suprapuse.
     const cookieChoice = read(COOKIE_KEY);
@@ -114,7 +126,37 @@ const NOTICE = {
     const box = document.getElementById("site-notice");
     if (!box) return;
 
-    maybeShow();
+    const host = window.location.hostname;
+    const isBackendOrigin =
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      /\.onrender\.com$/i.test(host);
+
+    if (isBackendOrigin) {
+      maybeShow();
+    } else {
+      // Pe Cloudflare Pages așteptăm răspunsul /api/site-state de pe Render,
+      // ca să nu arătăm un anunț vechi sau peste overlay-ul de mentenanță hard.
+      let handled = false;
+      const fallbackTimer = setTimeout(function () {
+        if (handled) return;
+        handled = true;
+        maybeShow();
+      }, 4500);
+
+      window.addEventListener("ak:notice-updated", function (event) {
+        handled = true;
+        clearTimeout(fallbackTimer);
+        if (!event.detail) {
+          if (!box.hidden) {
+            box.hidden = true;
+            document.body.classList.remove("site-notice-open");
+          }
+          return;
+        }
+        maybeShow();
+      });
+    }
 
     box.querySelectorAll("[data-notice-dismiss]").forEach(function (el) {
       el.addEventListener("click", hide);

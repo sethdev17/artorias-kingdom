@@ -122,6 +122,7 @@ const rootFiles = [
   "logic.js",
   "consent.js",
   "site-notice.js",
+  "site-state.js",
   "site-events.js",
   "saber-bubble.js",
   "terms-toc.js",

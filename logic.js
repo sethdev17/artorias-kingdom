@@ -427,6 +427,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     fetchDiscordStatus();
     setInterval(fetchDiscordStatus, 3 * 60 * 1000);
+    window.addEventListener('ak:site-state-ready', (event) => {
+        if (event.detail && !event.detail.hardActive) {
+            fetchDiscordStatus();
+        }
+    });
 });
 
 // 6. SCHIMBARE FUNDAL LA SCROLL (MOBIL)

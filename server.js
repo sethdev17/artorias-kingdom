@@ -131,10 +131,15 @@ function isStaffRequest(req) {
   const expected = getStaffToken();
   if (!expected) return false;
 
-  const provided = readCookie(req, STAFF_COOKIE);
-  if (!provided) return false;
+  const cookieToken = readCookie(req, STAFF_COOKIE);
+  if (cookieToken && safeEqual(cookieToken, expected)) return true;
 
-  return safeEqual(provided, expected);
+  const headerToken = typeof req.headers["x-staff-token"] === "string"
+    ? req.headers["x-staff-token"].trim()
+    : "";
+  if (headerToken && safeEqual(headerToken, expected)) return true;
+
+  return false;
 }
 
 function getMaintenanceAdminKey() {
@@ -208,6 +213,7 @@ app.get(
     "/logic.js",
     "/consent.js",
     "/site-notice.js",
+    "/site-state.js",
     "/site-events.js",
     "/saber-bubble.js",
     "/terms-toc.js",
@@ -345,6 +351,50 @@ app.post("/api/bot-stats", botStatsLimiter, async (req, res) => {
 app.get("/api/bot-stats", (req, res) => {
   res.set("Cache-Control", "no-store");
   return res.json({ ok: true, ...getPublicBotStats() });
+});
+
+// Starea live a site-ului (mentenanță, anunț NOTICE, status staff) pentru frontend-ul static.
+app.get("/api/site-state", (req, res) => {
+  const maintenance = getMaintenance();
+  const staff = isStaffRequest(req);
+  const hardActive = maintenance.hard && !staff;
+
+  res.set("Cache-Control", "no-store");
+  return res.json({
+    ok: true,
+    maintenance,
+    staff,
+    hardActive,
+    notice: hardActive ? null : NOTICE,
+    discordInvite: hardActive ? "#" : DISCORD_INVITE,
+  });
+});
+
+// Verifică tokenul de staff trimis din /staff/enter pe domeniul static (Cloudflare Pages).
+const staffVerifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { ok: false, error: "Prea multe încercări. Încearcă mai târziu." },
+});
+
+app.post("/api/staff-verify", staffVerifyLimiter, (req, res) => {
+  if (!isAllowedOrigin(req.headers.origin)) {
+    return res.status(403).json({ ok: false, error: "Origine nepermisă." });
+  }
+  const expected = getStaffToken();
+  if (!expected) {
+    return res.status(503).json({
+      ok: false,
+      error: "Accesul staff nu este configurat (lipsește SITE_STAFF_BYPASS_TOKEN).",
+    });
+  }
+  const provided = typeof req.body?.token === "string" ? req.body.token.trim() : "";
+  if (!provided || !safeEqual(provided, expected)) {
+    return res.status(403).json({ ok: false, error: "Token staff invalid." });
+  }
+  return res.json({ ok: true });
 });
 
 // --- API: CUNOȘTINȚE PENTRU AI (site -> bot) ---
