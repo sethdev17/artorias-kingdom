@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://artorias-kingdom.com/</loc>
+    <lastmod>2026-11-25</lastmod>
+    <priority>1.00</priority>
+  </url>
+  <url>
+    <loc>https://artorias-kingdom.com/contact</loc>
+    <lastmod>2026-11-25</lastmod>
+    <priority>0.80</priority>
+  </url>
+  <url>
+    <loc>https://artorias-kingdom.com/comenzi-saber</loc>
+    <lastmod>2026-12-01</lastmod>
+    <priority>0.70</priority>
+  </url>
+  <url>
+    <loc>https://artorias-kingdom.com/termeni</loc>
+    <lastmod>2026-11-25</lastmod>
+    <priority>0.60</priority>
+  </url>
+</urlset>

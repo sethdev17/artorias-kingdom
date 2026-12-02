@@ -1,0 +1,46 @@
+<!-- Overlay full-screen pentru mentenanța hard. Nu acoperă /health,
+     pentru că acela răspunde JSON și e folosit de monitorizare. -->
+<% if (typeof maintenanceHardActive !== 'undefined' && maintenanceHardActive && typeof siteMaintenance !== 'undefined' && siteMaintenance) { %>
+<div class="maintenance-overlay" id="maintenance-overlay" role="dialog" aria-modal="true" aria-labelledby="maintenance-overlay-title" aria-describedby="maintenance-overlay-desc">
+  <div class="maintenance-overlay__card">
+    <span class="maintenance-overlay__icon" aria-hidden="true">🛠️</span>
+    <h2 class="maintenance-overlay__title" id="maintenance-overlay-title">Mentenanță totală</h2>
+    <p class="maintenance-overlay__desc" id="maintenance-overlay-desc"><%= siteMaintenance.message %></p>
+    <p class="maintenance-overlay__note">Formularul de contact, invitațiile Discord și linkurile sociale sunt temporar dezactivate. Poți continua să citești site-ul.</p>
+    <button type="button" class="maintenance-overlay__ok" id="maintenance-overlay-ok">Am înțeles, arată-mi site-ul</button>
+  </div>
+</div>
+<script>
+  (function () {
+    var overlay = document.getElementById('maintenance-overlay');
+    if (!overlay) return;
+
+    var meta = <%- JSON.stringify({
+      level: siteMaintenance.level,
+      message: siteMaintenance.message
+    }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %>;
+    var key = 'ak-maintenance-dismissed-' + meta.level + '-' + meta.message;
+
+    try {
+      if (sessionStorage.getItem(key) === '1') {
+        overlay.remove();
+        return;
+      }
+    } catch (e) {
+      // sessionStorage poate fi blocat; arătăm overlay-ul o dată.
+    }
+
+    document.body.classList.add('maintenance-overlay-open');
+
+    var btn = document.getElementById('maintenance-overlay-ok');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        try { sessionStorage.setItem(key, '1'); } catch (e) {}
+        document.body.classList.remove('maintenance-overlay-open');
+        overlay.classList.add('is-closing');
+        setTimeout(function () { overlay.remove(); }, 180);
+      });
+    }
+  })();
+</script>
+<% } %>

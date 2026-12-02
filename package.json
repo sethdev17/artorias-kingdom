@@ -1,0 +1,19 @@
+{
+  "name": "artorias-kingdom",
+  "version": "1.0.0",
+  "description": "Site Artoria's Kingdom",
+  "type": "module",
+  "main": "server.js",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^5.0.1",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "NODE_ENV=development node server.js"
+  }
+}

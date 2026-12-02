@@ -1,0 +1,26 @@
+services:
+  web:
+    build: .
+    container_name: artorias-kingdom
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - RESEND_API_KEY=${RESEND_API_KEY}
+      - CONTACT_TO=${CONTACT_TO:-contact@artorias-kingdom.com}
+      - CONTACT_DAILY_LIMIT=${CONTACT_DAILY_LIMIT:-20}
+      - REPLY_SECRET=${REPLY_SECRET}
+      - SITE_URL=${SITE_URL:-https://artorias-kingdom.com}
+      - SITE_API_SECRET=${SITE_API_SECRET}
+      - DISCORD_SITE_LOGS_WEBHOOK_URL=${DISCORD_SITE_LOGS_WEBHOOK_URL:-}
+      - DISCORD_SITE_LOGS_URGENT_ROLE_ID=${DISCORD_SITE_LOGS_URGENT_ROLE_ID:-}
+      - DISCORD_SITE_LOGS_OWNER_ID=${DISCORD_SITE_LOGS_OWNER_ID:-}
+      - SITE_MAINTENANCE=${SITE_MAINTENANCE:-}
+      - SITE_MAINTENANCE_MESSAGE=${SITE_MAINTENANCE_MESSAGE:-}
+      - SITE_STAFF_BYPASS_TOKEN=${SITE_STAFF_BYPASS_TOKEN:-}
+      - MAINTENANCE_ADMIN_KEY=${MAINTENANCE_ADMIN_KEY:-}
+    volumes:
+      - ./contact-page/contact_store.json:/app/contact-page/contact_store.json
+      - ./data:/app/data

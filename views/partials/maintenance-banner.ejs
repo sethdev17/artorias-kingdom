@@ -1,0 +1,9 @@
+<!-- Banner de mentenanță. Se activează din .env: SITE_MAINTENANCE=1 -->
+<% if (typeof siteMaintenance !== 'undefined' && siteMaintenance && siteMaintenance.enabled) { %>
+<div class="maintenance-banner notranslate" role="status" aria-live="polite">
+  <span class="maintenance-banner__track">
+    <span class="maintenance-banner__icon" aria-hidden="true">🛠️</span>
+    <strong><%= siteMaintenance.hard ? 'Mentenanță totală:' : 'Mentenanță:' %></strong> <%= siteMaintenance.message %>
+  </span>
+</div>
+<% } %>

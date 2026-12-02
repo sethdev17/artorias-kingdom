@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <title>Artoria's Kingdom România — Comenzi Saber</title>
+  <meta name="description" content="Toate comenzile botului Saber, explicate pe înțeles: economie, animăluțe, lupte, utilitare și comenzi de staff.">
+  <%- include('partials/head') %>
+</head>
+
+<body class="loading kingdom">
+  <%
+    const commandsInviteBlocked = (typeof discordInviteBlocked !== 'undefined') && discordInviteBlocked;
+  %>
+  <%- include('partials/header') %>
+
+  <%
+    const stats = (typeof discordStats !== 'undefined' && discordStats) ? discordStats : {};
+    const catalog = (stats.commandCatalog && Array.isArray(stats.commandCatalog.groups))
+      ? stats.commandCatalog.groups
+      : [];
+
+    const publicGroups = catalog.filter((g) => !g.staffOnly && g.commands.length);
+    const staffGroups = catalog.filter((g) => g.staffOnly && g.commands.length);
+    const uniqueCount = catalog.reduce((sum, g) => sum + g.commands.length, 0);
+    const totalCount = (typeof stats.commandsCount === 'number' && stats.commandsCount > 0)
+      ? stats.commandsCount
+      : uniqueCount;
+    const aliasCount = Math.max(totalCount - uniqueCount, 0);
+    const hasCatalog = uniqueCount > 0;
+
+    // Descrierile pot conține `comenzi` între backtick-uri. Le afișăm ca
+    // fragmente de cod, dar escapăm întâi tot textul primit de la bot.
+    const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"]/g, (ch) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]
+    ));
+    const formatDescription = (value) => escapeHtml(value)
+      .replace(/`([^`]+)`/g, '<code>$1</code>');
+  %>
+
+  <main class="commands-main">
+    <section class="commands-hero">
+      <p class="commands-eyebrow">Saber · ghid de comenzi</p>
+      <h1>Comenzi Saber</h1>
+      <p class="commands-hero__lead">
+        Aici găsești toate comenzile botului, explicate pe îndelete. Fiecare comandă se scrie în chat
+        pe Discord, cu semnul <code>!</code> în față (sau cu <code>.</code> pentru comenzile de staff).
+        Dacă vrei varianta scurtă, scrie <code>!ajutor</code> în canalul de comenzi.
+      </p>
+
+      <div class="commands-stats" aria-label="Rezumat comenzi">
+        <div class="commands-stat">
+          <span class="commands-stat__value"><%= totalCount || '—' %></span>
+          <span class="commands-stat__label">intrări în total</span>
+        </div>
+        <div class="commands-stat">
+          <span class="commands-stat__value"><%= uniqueCount || '—' %></span>
+          <span class="commands-stat__label">comenzi distincte</span>
+        </div>
+        <div class="commands-stat">
+          <span class="commands-stat__value"><%= hasCatalog ? aliasCount : '—' %></span>
+          <span class="commands-stat__label">prescurtări</span>
+        </div>
+        <div class="commands-stat">
+          <span class="commands-stat__value"><%= publicGroups.reduce((n, g) => n + g.commands.length, 0) || '—' %></span>
+          <span class="commands-stat__label">pentru toți membrii</span>
+        </div>
+      </div>
+
+      <% if (!hasCatalog) { %>
+        <p class="commands-empty">
+          Catalogul nu a ajuns încă de la bot. Încearcă din nou în câteva minute sau intră pe
+          <% if (commandsInviteBlocked) { %><span class="is-disabled-inline" title="Invitațiile sunt temporar dezactivate (mentenanță)">Discord</span><% } else { %><a href="<%= discordInvite %>" target="_blank" rel="noopener noreferrer">Discord</a><% } %> și scrie <code>!ajutor</code>.
+        </p>
+      <% } else { %>
+        <nav class="commands-jump" aria-label="Sari la o secțiune">
+          <% publicGroups.forEach((group) => { %>
+            <a href="#<%= group.id %>"><%= group.title %></a>
+          <% }); %>
+          <% if (staffGroups.length) { %>
+            <a href="#staff" class="commands-jump__staff">Pentru staff</a>
+          <% } %>
+        </nav>
+      <% } %>
+    </section>
+
+    <% if (hasCatalog) { %>
+      <% publicGroups.forEach((group) => { %>
+        <section class="commands-group" id="<%= group.id %>" aria-labelledby="<%= group.id %>-title">
+          <div class="commands-group__head">
+            <h2 class="section-title" id="<%= group.id %>-title"><%= group.title %></h2>
+            <p class="commands-group__desc"><%= group.description %></p>
+          </div>
+
+          <div class="commands-grid">
+            <% group.commands.forEach((cmd) => { %>
+              <article class="command-card">
+                <div class="command-card__head">
+                  <code class="command-card__usage notranslate"><%= cmd.usage %></code>
+                  <% if (cmd.aliases && cmd.aliases.length) { %>
+                    <span class="command-card__aliases">
+                      și <span class="notranslate"><%= cmd.aliases.join(', ') %></span>
+                    </span>
+                  <% } %>
+                </div>
+                <p class="command-card__desc"><%- formatDescription(cmd.description) %></p>
+              </article>
+            <% }); %>
+          </div>
+        </section>
+      <% }); %>
+
+      <% if (staffGroups.length) { %>
+        <section class="commands-staff" id="staff" aria-labelledby="staff-title">
+          <div class="commands-group__head">
+            <span class="commands-staff__badge">Doar staff</span>
+            <h2 class="section-title" id="staff-title">Comenzi pentru echipă</h2>
+            <p class="commands-group__desc">
+              Aceste comenzi nu apar în <code>!ajutor</code>, pentru că necesită permisiuni de moderare
+              sau administrare. Le găsești aici ca să știi ce poate face echipa serverului.
+            </p>
+          </div>
+
+          <% staffGroups.forEach((group) => { %>
+            <div class="commands-staff__group" id="<%= group.id %>">
+              <h3 class="commands-staff__title"><%= group.title %></h3>
+              <p class="commands-group__desc"><%= group.description %></p>
+
+              <div class="commands-grid">
+                <% group.commands.forEach((cmd) => { %>
+                  <article class="command-card command-card--staff">
+                    <div class="command-card__head">
+                      <code class="command-card__usage notranslate"><%= cmd.usage %></code>
+                      <% if (cmd.aliases && cmd.aliases.length) { %>
+                        <span class="command-card__aliases">
+                          și <span class="notranslate"><%= cmd.aliases.join(', ') %></span>
+                        </span>
+                      <% } %>
+                    </div>
+                    <p class="command-card__desc"><%- formatDescription(cmd.description) %></p>
+                  </article>
+                <% }); %>
+              </div>
+            </div>
+          <% }); %>
+        </section>
+      <% } %>
+    <% } %>
+
+    <section class="commands-cta">
+      <div>
+        <h2 class="section-title">Gata de joacă?</h2>
+        <p>Intră pe server, scrie o comandă și vezi ce se întâmplă. Dacă ceva nu merge, întreabă pe canalul de suport.</p>
+      </div>
+      <div class="commands-cta__actions">
+        <a href="<%= discordInvite %>" target="_blank" rel="noopener noreferrer" class="discord-link">Intră pe Discord</a>
+        <a href="/" class="commands-cta__back">Înapoi la pagina principală</a>
+      </div>
+    </section>
+  </main>
+
+  <%- include('partials/footer') %>
+  <%- include('partials/consent') %>
+  <%- include('partials/site-notice') %>
+
+  <script>
+    window.addEventListener('load', () => {
+      document.body.classList.remove('loading');
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <title>Artoria's Kingdom România — Contact</title>
+  <%- include('partials/head') %>
+  <!-- Stilul specific doar pentru formular -->
+  <link rel="stylesheet" href="/contact-page/contact.css">
+  <script src="/logic.js" defer></script>
+  <script src="/contact-page/contact.js" defer></script>
+</head>
+
+<body class="loading kingdom">
+    <%
+      const maintenance = (typeof siteMaintenance !== 'undefined' && siteMaintenance) ? siteMaintenance : null;
+      const contactBlocked = (typeof maintenanceHardActive !== 'undefined')
+        ? maintenanceHardActive
+        : Boolean(maintenance && maintenance.hard);
+    %>
+    <%- include('partials/header') %>
+
+    <main class="contact-main">
+        <section class="contact-form-section">
+            <div class="contact-intro">
+                <h1>Salut! Hai să vorbim 👋</h1>
+                <p>Dacă ai o întrebare despre comunitate, vrei să raportezi o problemă, ai o idee pentru server sau pur și simplu vrei să ne scrii, ne poți contacta aici.</p>
+                <p class="contact-intro__trust">Îți cerem doar numele (sau o poreclă), un email și mesajul. Le folosim doar ca să-ți răspundem — nu le punem într-o bază de date și nu le trimitem mai departe. <a href="/termeni#confidentialitate" target="_blank" rel="noopener noreferrer">Cum procedăm cu datele</a>.</p>
+                <p class="discord-hint">Preferi Discord? <% if (contactBlocked) { %><span class="is-disabled-inline" title="Contactul prin Discord este temporar dezactivat (mentenanță)">Scrie-ne acolo →</span><% } else { %><a href="https://discord.com/users/602431963688730624" target="_blank" rel="noopener noreferrer">Scrie-ne acolo →</a><% } %></p>
+            </div>
+
+            <div class="contact-help">
+                <p class="contact-help__title">Putem ajuta cu:</p>
+                <ul>
+                    <li>întrebări despre server și reguli;</li>
+                    <li>raportarea unui membru, mesaj sau conținut nepotrivit;</li>
+                    <li>probleme legate de site sau linkuri;</li>
+                    <li>propuneri de parteneriate, evenimente sau colaborări;</li>
+                    <li>feedback și idei pentru comunitate.</li>
+                </ul>
+            </div>
+
+            <% if (contactBlocked) { %>
+              <script>window.__AK_CONTACT_BLOCKED = true;</script>
+              <div class="maintenance-form-notice" role="status">
+                <strong>🛠️ Formularul este temporar dezactivat.</strong>
+                <p><%= maintenance.message %></p>
+              </div>
+            <% } %>
+
+            <form id="contact-form" novalidate>
+              <fieldset class="contact-fieldset" <%= contactBlocked ? 'disabled' : '' %>>
+                <div class="field-group">
+                    <div class="input-wrap required">
+                        <input type="text" id="nume" name="nume" placeholder="" required autocomplete="nickname">
+                        <label for="nume">Nume sau poreclă</label>
+                    </div>
+
+                    <div class="input-wrap required">
+                        <input type="email" id="email" name="email" placeholder="" required autocomplete="email">
+                        <label for="email">Email-ul tău</label>
+                    </div>
+
+                    <div class="textarea-wrap required">
+                        <label for="mesaj" class="textarea-label">Mesajul tău</label>
+                        <textarea id="mesaj" name="mesaj" rows="8" placeholder="" required></textarea>
+                        <div id="word-count" class="word-count">500</div>
+                    </div>
+                </div>
+
+                <div class="consent-wrap" id="consent-wrap">
+                    <label class="consent-label" for="consent">
+                        <input type="checkbox" id="consent" name="consent" required>
+                        <span>Sunt de acord ca datele trimise să fie folosite doar pentru a răspunde mesajului meu. <a href="/termeni#confidentialitate" target="_blank" rel="noopener noreferrer">Detalii aici</a>.</span>
+                    </label>
+                    <div class="field-error consent-error" id="consent-error" hidden>Te rog să bifezi casuța ca să putem trimite mesajul.</div>
+                </div>
+
+                <p class="contact-reply-time">Încercăm să răspundem cât de repede putem, de obicei în câteva zile. Pentru urgențe legate de siguranță sau moderare, scrie „URGENT” la începutul mesajului. Nu trimite parole, date de card sau documente personale — nu îți cerem așa ceva.</p>
+
+                <div class="form-actions">
+                    <button type="button" id="reset-btn" class="btn btn-grey">Refă</button>
+                    <button type="submit" id="submit-btn" class="btn btn-blue" disabled>Trimite!</button>
+                </div>
+                <div id="form-message" class="form-message"></div>
+              </fieldset>
+            </form>
+        </section>
+    </main>
+
+    <%- include('partials/footer') %>
+    <%- include('partials/consent') %>
+    <%- include('partials/site-notice') %>
+
+    <script>
+      window.addEventListener('load', () => {
+        document.body.classList.remove('loading');
+      });
+    </script>
+</body>
+</html>
