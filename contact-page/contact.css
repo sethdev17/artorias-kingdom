@@ -107,6 +107,15 @@
   backdrop-filter: blur(10px);
 }
 
+/* Fieldset-ul are un border implicit de browser (2px groove) care ieșea
+   ca un chenar dublu peste cardul formularului. Îl neutralizăm complet. */
+.contact-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
 .field-group { 
   display: flex; 
   flex-direction: column; 

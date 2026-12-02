@@ -29,11 +29,34 @@
     : false;
 
   // ---------- limbă ----------
-  function currentLanguage() {
+  // Ordinea contează: întâi limba aleasă pe site (Weglot / prefix /en/),
+  // apoi limba declarată de pagină, apoi limba browserului.
+  // Astfel, pe site-ul românesc Saber vorbește română chiar dacă browserul
+  // vizitatorului e pe engleză; dacă utilizatorul comută site-ul pe EN,
+  // Saber trece și el pe engleză.
+  function detectLanguage() {
+    try {
+      if (window.Weglot && typeof window.Weglot.getCurrentLang === 'function') {
+        const weglotLang = String(window.Weglot.getCurrentLang() || '').toLowerCase();
+        if (weglotLang.startsWith('en')) return 'en';
+        if (weglotLang.startsWith('ro')) return 'ro';
+      }
+    } catch {
+      // Weglot poate să nu fie încă încărcat.
+    }
+
+    const path = (window.location.pathname || '').toLowerCase();
+    if (/^\/en(\/|$)/.test(path)) return 'en';
+
     const htmlLang = (document.documentElement.getAttribute('lang') || '').toLowerCase();
+    if (htmlLang.startsWith('en')) return 'en';
+    if (htmlLang.startsWith('ro')) return 'ro';
+
     const navLang = (navigator.language || '').toLowerCase();
-    const lang = htmlLang.startsWith('en') || navLang.startsWith('en') ? 'en' : 'ro';
-    return lang;
+    if (navLang.startsWith('en')) return 'en';
+    if (navLang.startsWith('ro')) return 'ro';
+
+    return 'ro';
   }
 
   // ---------- stare locală ----------
@@ -75,9 +98,9 @@
   }
 
   function pageLabel(key) {
-    if (key === 'contact') return currentLanguage() === 'en' ? 'Contact' : 'Contact';
-    if (key === 'rules') return currentLanguage() === 'en' ? 'Rules' : 'Reguli';
-    if (key === 'commands') return currentLanguage() === 'en' ? 'Commands' : 'Comenzi';
+    if (key === 'contact') return 'Contact';
+    if (key === 'rules') return currentLang === 'en' ? 'Rules' : 'Reguli';
+    if (key === 'commands') return currentLang === 'en' ? 'Commands' : 'Comenzi';
     return '';
   }
 
@@ -121,6 +144,82 @@
       discord: 'Te aștept pe server! 🎮',
       home: 'Aici începe povestea. ✨',
       default: ['Hmm, bună alegere. 👀', 'Te urmăresc... cu drag. ✨', 'Aproape de un click bun. 😉'],
+    },
+    section: {
+      hero: [
+        'Bine ai ajuns în regat! Eu sunt Saber, ghidul tău. ⚔️',
+        'Stai o clipă, îți arăt ce e prin zonă. 👀',
+        'Ai nimerit exact la intrare. Poftim, fără grabă. 🏰',
+        'Aici începe totul. Ia loc și simte-te ca acasă. 🍵',
+        'Prima oprire? Bună alegere. Mai ai multe de văzut. ✨',
+        'Salut! Dă scroll încet, am pus detalii peste tot. 😄',
+      ],
+      intro: [
+        'Aici îți spunem pe scurt cine suntem. Fără scroll infinit. 📖',
+        'Introducerea e felul nostru de a zice „bine ai venit”. 🤝',
+        'Comunitate mică, vibe mare — cam asta e rezumatul. ✨',
+        'Nu trebuie să fii expert în anime ca să te simți bine aici. 😌',
+        'Dacă ai citit până aici, ești deja aproape de casă. 🌸',
+        'Ne place să credem că suntem oameni faini. Tu decizi. 👀',
+      ],
+      content: [
+        'Aici găsești anime, meme-uri, chill și un bot simpatic. Adică eu. 🤖',
+        'Canale de discuții, recomandări și mini-jocuri — ai din ce alege. 🎮',
+        'Dacă lipsește ceva, spune-ne și facem loc. 🛠️',
+        'Nu suntem un server random. Sau... poate puțin. 👀',
+        'Partea bună? Poți propune și tu ce adăugăm. ✨',
+        'Discuții, recomandări, momente chill. Cam tot ce trebuie. 🍵',
+      ],
+      purpose: [
+        'Am creat serverul ca să ai un loc unde să fii tu. Simplu. 💛',
+        'Fără judecată, fără presiune, fără caterincă ieftină. 🛡️',
+        'Creștem încet, dar creștem împreună. Și tu ești parte din asta. 🌱',
+        'Dacă te regăsești aici, ai găsit locul potrivit. 🏡',
+        'Scopul e simplu: să te simți bine. Restul vine de la sine. ✨',
+        'Am vrut un colț de internet cald. Sper că se simte. 🔥',
+      ],
+      join: [
+        'Un click și ești în regat. Te aștept! 🎮',
+        'Serverul e la un click distanță. Nu te codi. 😄',
+        'Hai, mai suntem puțini. Locul tău e liber. ✨',
+        'Dacă ai ajuns până aici, hai să ne cunoaștem. 🤝',
+        'Te invit cu drag. Promit că nu mușc. 🐺',
+      ],
+      footer: [
+        'Ai ajuns la subsol. Aici stau linkurile de folos. 🧰',
+        'Footer-ul e mic, dar util. Ca mine. 😌',
+        'Înainte să pleci, mai aruncă un ochi prin linkuri. 👀',
+        'Te-ai plimbat tot site-ul? Respect. 🫡',
+        'Jos e locul unde găsești tot ce contează. ✨',
+      ],
+      'footer-brand': [
+        'Asta e sigla noastră. Ne place să credem că e iconică. 🏰',
+        'Artoria’s Kingdom — un colț de internet făcut cu grijă. 💛',
+        'Brandul e simplu: anime, oameni faini, vibe chill. ✨',
+        'Logo-ul e mic, dar comunitatea e mare. 🫶',
+        'Ne vedem pe Discord, nu doar pe site. 😉',
+      ],
+      'footer-nav': [
+        'Navigare rapidă, ca să nu te pierzi. 🧭',
+        'Toate paginile importante, la un click. 🖱️',
+        'Dacă vrei să revii sus, știi unde să apeși. ⬆️',
+        'Linkuri curate, fără labirint. ✨',
+        'Alege o pagină și hai mai departe. 🚪',
+      ],
+      'footer-social': [
+        'Urmărește-ne și pe Instagram și TikTok. Nu mușcăm. 📸',
+        'Poze, clipuri, behind the scenes. Te așteptăm. 🎬',
+        'Social media e ușa din spate a regatului. 👀',
+        'Dacă îți place aici, dă-ne un follow. 💛',
+        'Mai multe momente faine, direct pe telefon. 📱',
+      ],
+      'footer-bottom': [
+        'Copyright, linkuri și cookie-uri. Parte din viață. 🍪',
+        'Aici se termină pagina. Sper că ți-a plăcut. ✨',
+        'Setările de cookie-uri stau chiar aici, dacă ai nevoie. 🍪',
+        'Mersi că ai ajuns până la capăt. Ești oficial curios. 🫡',
+        'Gata, ai văzut tot. Acum hai pe Discord. 🎮',
+      ],
     },
     pat: [
       'Pat pat! ♡ Mă rumeni? 🥰',
@@ -167,10 +266,118 @@
       home: 'The story starts here. ✨',
       default: ['Nice choice. 👀', 'Following you... lovingly. ✨', 'One click away. 😉'],
     },
+    section: {
+      hero: [
+        'Welcome to the kingdom! I am Saber, your guide. ⚔️',
+        'Hold on, let me show you around. 👀',
+        'You found the entrance. No rush. 🏰',
+        'This is where it all starts. Make yourself at home. 🍵',
+        'First stop? Good choice. There is more ahead. ✨',
+        'Hey! Scroll slowly, I hid details everywhere. 😄',
+      ],
+      intro: [
+        'Here is who we are, in short. No endless scroll. 📖',
+        'The intro is our way of saying welcome. 🤝',
+        'Small community, big vibe. That is the summary. ✨',
+        'You do not need to be an anime expert to feel at home. 😌',
+        'If you read this far, you are almost home. 🌸',
+        'We like to think we are nice people. You decide. 👀',
+      ],
+      content: [
+        'Anime, memes, chill and a friendly bot here. That is me. 🤖',
+        'Chat channels, recommendations and mini-games — take your pick. 🎮',
+        'If something is missing, tell us and we will make room. 🛠️',
+        'We are not a random server. Or maybe a little. 👀',
+        'The good part? You can suggest what we add next. ✨',
+        'Talks, recommendations, chill moments. Pretty much all you need. 🍵',
+      ],
+      purpose: [
+        'We made this server so you have a place to be yourself. Simple. 💛',
+        'No judgment, no pressure, no cheap jokes. 🛡️',
+        'We grow slowly, but together. And you are part of it. 🌱',
+        'If this feels like you, you found the right place. 🏡',
+        'The goal is simple: feel good. The rest follows. ✨',
+        'We wanted a warm corner of the internet. Hope it shows. 🔥',
+      ],
+      join: [
+        'One click and you are in. I am waiting! 🎮',
+        'The server is one click away. Do not be shy. 😄',
+        'Come on, we are still few. Your spot is free. ✨',
+        'If you made it this far, let us meet. 🤝',
+        'You are invited. I promise I do not bite. 🐺',
+      ],
+      footer: [
+        'You reached the basement. Useful links live here. 🧰',
+        'The footer is small but useful. Like me. 😌',
+        'Before you go, take one more look at the links. 👀',
+        'You walked the whole site? Respect. 🫡',
+        'Down here is where everything important lives. ✨',
+      ],
+      'footer-brand': [
+        'That is our logo. We like to think it is iconic. 🏰',
+        'Artoria’s Kingdom — a corner of the internet made with care. 💛',
+        'The brand is simple: anime, nice people, chill vibe. ✨',
+        'Small logo, big community. 🫶',
+        'See you on Discord, not just on the site. 😉',
+      ],
+      'footer-nav': [
+        'Quick navigation so you do not get lost. 🧭',
+        'All important pages, one click away. 🖱️',
+        'If you want to go back up, you know where to click. ⬆️',
+        'Clean links, no maze. ✨',
+        'Pick a page and let us go. 🚪',
+      ],
+      'footer-social': [
+        'Follow us on Instagram and TikTok too. We do not bite. 📸',
+        'Photos, clips, behind the scenes. See you there. 🎬',
+        'Social media is the back door of the kingdom. 👀',
+        'If you like it here, give us a follow. 💛',
+        'More good moments, right on your phone. 📱',
+      ],
+      'footer-bottom': [
+        'Copyright, links and cookies. Part of life. 🍪',
+        'This is the end of the page. Hope you liked it. ✨',
+        'Cookie settings are right here if you need them. 🍪',
+        'Thanks for reaching the bottom. Officially curious. 🫡',
+        'That is all. Now come to Discord. 🎮',
+      ],
+    },
     pat: ['Pat pat! ♡', 'Careful, advanced technique! ✨', 'Pat pat! Officially yours now. 💛'],
   };
 
-  const copy = currentLanguage() === 'en' ? EN : RO;
+  let currentLang = detectLanguage();
+  let copy = currentLang === 'en' ? EN : RO;
+
+  function refreshLanguage() {
+    const next = detectLanguage();
+    if (next === currentLang) return;
+    currentLang = next;
+    copy = next === 'en' ? EN : RO;
+  }
+
+  // Weglot poate schimba limba după ce scriptul a pornit; reîmprospătăm copy-ul.
+  window.addEventListener('load', () => {
+    refreshLanguage();
+    try {
+      if (window.Weglot && typeof window.Weglot.on === 'function') {
+        window.Weglot.on('languageChanged', refreshLanguage);
+      }
+    } catch {
+      // Fără Weglot, rămâne limba detectată inițial.
+    }
+  });
+  window.setTimeout(refreshLanguage, 1200);
+  if (window.MutationObserver) {
+    new MutationObserver(refreshLanguage).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang'],
+    });
+  }
+  document.addEventListener('click', (event) => {
+    if (event.target && event.target.closest && event.target.closest('.language-option')) {
+      window.setTimeout(refreshLanguage, 500);
+    }
+  });
 
   function pick(list, avoid) {
     if (!Array.isArray(list) || !list.length) return '';
@@ -333,9 +540,10 @@
     }, delay);
   }
 
-  // ---------- hover pe linkurile interne ----------
+  // ---------- hover pe linkuri și secțiuni ----------
   let lastHoverAt = 0;
   let hoverLine = '';
+  let activeSection = null;
 
   function hoverReactionFor(link) {
     const explicit = link.getAttribute('data-saber');
@@ -352,6 +560,13 @@
     return pick(copy.hover.default, hoverLine);
   }
 
+  function sectionReactionFor(section) {
+    const key = section.getAttribute('data-saber-section');
+    const list = key && copy.section ? copy.section[key] : null;
+    if (!Array.isArray(list) || !list.length) return '';
+    return pick(list, hoverLine);
+  }
+
   function isInternalLink(link) {
     if (!link || link.closest('#saber-widget')) return false;
     const href = link.getAttribute('href') || '';
@@ -366,26 +581,58 @@
   }
 
   document.addEventListener('mouseover', (event) => {
-    const link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
-    if (!link || !isInternalLink(link)) return;
+    const target = event.target;
+    if (!target || !target.closest) return;
+    if (target.closest('#saber-widget')) return;
+
+    // Linkurile au prioritate: reacția lor e mai specifică.
+    const link = target.closest('a[href]');
+    if (link && isInternalLink(link)) {
+      activeSection = link.closest('[data-saber-section]');
+      const now = Date.now();
+      if (now - lastHoverAt < 1400) return;
+      lastHoverAt = now;
+
+      const line = hoverReactionFor(link);
+      if (!line) return;
+      hoverLine = line;
+      showBubble(line, { duration: 2400 });
+      return;
+    }
+
+    // Hover pe o secțiune întreagă (prima pagină, footer etc.).
+    const section = target.closest('[data-saber-section]');
+    if (!section) {
+      activeSection = null;
+      return;
+    }
+    if (section === activeSection) return;
+    activeSection = section;
 
     const now = Date.now();
-    if (now - lastHoverAt < 1400) return;
-    lastHoverAt = now;
-
-    const line = hoverReactionFor(link);
+    if (now - lastHoverAt < 900) return;
+    const line = sectionReactionFor(section);
     if (!line) return;
+    lastHoverAt = now;
     hoverLine = line;
-    showBubble(line, { duration: 2200 });
+    showBubble(line, { duration: 3000 });
   });
 
   document.addEventListener('mouseout', (event) => {
-    const link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
-    if (!link) return;
-    if (link.contains(event.relatedTarget)) return;
-    // Ascundem doar reacția scurtă de hover, nu și mesajul principal.
-    if (bubbleVisible && bubbleText && bubbleText.textContent === hoverLine) {
-      hideBubble(false);
+    const target = event.target;
+    if (!target || !target.closest) return;
+
+    const link = target.closest('a[href]');
+    if (link && !link.contains(event.relatedTarget)) {
+      // Ascundem doar reacția scurtă de hover, nu și mesajul principal.
+      if (bubbleVisible && bubbleText && bubbleText.textContent === hoverLine) {
+        hideBubble(false);
+      }
+    }
+
+    const section = target.closest('[data-saber-section]');
+    if (section && !section.contains(event.relatedTarget) && activeSection === section) {
+      activeSection = null;
     }
   });
 
