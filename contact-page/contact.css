@@ -116,6 +116,17 @@
   min-inline-size: 0;
 }
 
+/* Formular blocat în timpul mentenanței hard. */
+.contact-fieldset[disabled] {
+  opacity: 0.6;
+}
+
+.contact-fieldset[disabled] input,
+.contact-fieldset[disabled] textarea,
+.contact-fieldset[disabled] .consent-label {
+  cursor: not-allowed;
+}
+
 .field-group { 
   display: flex; 
   flex-direction: column; 

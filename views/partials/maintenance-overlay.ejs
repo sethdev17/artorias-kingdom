@@ -33,13 +33,46 @@
     document.body.classList.add('maintenance-overlay-open');
 
     var btn = document.getElementById('maintenance-overlay-ok');
+    var closed = false;
+
+    function closeOverlay() {
+      if (closed) return;
+      closed = true;
+
+      try { sessionStorage.setItem(key, '1'); } catch (e) {}
+      document.body.classList.remove('maintenance-overlay-open');
+      document.removeEventListener('keydown', onKeyDown, true);
+      overlay.classList.add('is-closing');
+      setTimeout(function () { overlay.remove(); }, 180);
+    }
+
+    function onKeyDown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeOverlay();
+        return;
+      }
+
+      // Doar butonul e focusabil; ținem Tab în interiorul dialogului.
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        if (btn) btn.focus();
+      }
+    }
+
     if (btn) {
-      btn.addEventListener('click', function () {
-        try { sessionStorage.setItem(key, '1'); } catch (e) {}
-        document.body.classList.remove('maintenance-overlay-open');
-        overlay.classList.add('is-closing');
-        setTimeout(function () { overlay.remove(); }, 180);
-      });
+      btn.addEventListener('click', closeOverlay);
+    }
+
+    document.addEventListener('keydown', onKeyDown, true);
+
+    // Focus pe acțiune, ca tastatura și cititoarele de ecran să pornească de aici.
+    if (btn) {
+      setTimeout(function () {
+        if (!closed && document.body.contains(overlay)) {
+          try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
+        }
+      }, 40);
     }
   })();
 </script>
