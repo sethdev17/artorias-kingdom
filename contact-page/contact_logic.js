@@ -20,9 +20,15 @@ const STORE_PATH = path.join(__dirname, 'contact_store.json');
 const DAILY_LIMIT = Number(process.env.CONTACT_DAILY_LIMIT || 20);
 const MS_DAY = 24 * 60 * 60 * 1000;
 
-// Adresa publică a site-ului (unde rulează și Express-ul, ca să meargă
-// pagina de răspuns). Se poate schimba din .env fără să atingem codul.
+// Adresa publică a site-ului (Cloudflare) și adresa backend-ului Express
+// (Render) unde rulează efectiv pagina `/admin/reply`.
 const SITE_URL = (process.env.SITE_URL || 'https://artorias-kingdom.com').replace(/\/+$/, '');
+const REPLY_BASE_URL = (
+  process.env.ADMIN_REPLY_URL ||
+  process.env.BACKEND_URL ||
+  process.env.RENDER_EXTERNAL_URL ||
+  (/artorias-kingdom\.com$/i.test(SITE_URL) ? 'https://artorias-kingdom.onrender.com' : SITE_URL)
+).replace(/\/+$/, '');
 
 // Logo-ul pentru emailuri are litera A închisă la culoare, ca să se vadă
 // pe fundal alb. Îl atașăm direct în email (CID), deci nu depinde de
@@ -260,7 +266,7 @@ export async function sendContactEmail(data) {
 
   const token = signReplyToken({ email: data.email, nume: senderName });
   const replyUrl = token
-    ? `${SITE_URL}/admin/reply?token=${encodeURIComponent(token)}`
+    ? `${REPLY_BASE_URL}/admin/reply?token=${encodeURIComponent(token)}`
     : '';
 
   const html = buildNotificationHtml({
