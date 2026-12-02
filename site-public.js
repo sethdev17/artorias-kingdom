@@ -17,16 +17,16 @@ const DEFAULT_SITE_URL = "https://artorias-kingdom.com";
 
 export const NOTICE = {
   // Schimbă versiunea când vrei ca anunțul să reapară pentru toată lumea.
-  version: "2026-11-25-6",
+  version: "2026-12-02",
   eyebrow: "Noutăți pe site",
-  title: "Mai multă transparență",
+  title: "Saber a ajuns pe site!",
   lines: [
-    "Interfața site-ului a fost finisată puțin și de asemenea am adăugat o nouă secțiune numită Reguli și confidențialitate pentru mai multă transparență față de voi și informații extra despre noi.",
-    "Totul e scris simplu, pentru a fi clar pentru toată lumea.",
+    "Da, așa este cum ai citit în titlu, numai că doar parțial. Pentru a putea interacționa cu ea tot va trebui să intri pe server daaar... Acum ea va arăta câteva dintre datele de pe server, pe site, pentru utilizatorii ce încă nu ni s-au alăturat.",
+    "Ea interacționează pasiv cu tine în funcție de cum te plimbi pe site. De asemenea acum are și ea propria sa pagină aici, dacă ești curios ce scrie acolo, te invităm să o citești!",
   ],
   okLabel: "Am citit, mulțumesc",
-  linkLabel: "Vezi ce s-a schimbat →",
-  linkHref: "/termeni",
+  linkLabel: "Vezi pagina lui Saber →",
+  linkHref: "/comenzi-saber",
 };
 
 export const BRAND_DESCRIPTION =
