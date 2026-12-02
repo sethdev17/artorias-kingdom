@@ -1573,3 +1573,343 @@ body.site-notice-open {
     overflow-x: clip;
   }
 }
+
+/* ============================================================
+   Pagina „Comenzi Saber” (/comenzi-saber)
+   ============================================================ */
+
+.commands-main {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: var(--spacing-lg) 0 var(--spacing-md);
+}
+
+.commands-hero {
+  text-align: center;
+  max-width: 860px;
+  margin: 0 auto var(--spacing-lg);
+  padding: 1.8rem 1.6rem;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 215, 0, 0.18);
+  background: rgba(10, 10, 10, 0.78);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.38);
+}
+
+.commands-eyebrow {
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-size: 0.76em;
+  font-weight: 600;
+  margin-bottom: 0.8rem;
+}
+
+.commands-hero h1 {
+  font-family: "Albert Sans", sans-serif;
+  font-size: clamp(2.1rem, 5vw, 3.4rem);
+  line-height: 1.1;
+  color: var(--accent);
+  margin-bottom: 1rem;
+  text-shadow: 0 2px 24px rgba(255, 215, 0, 0.18);
+}
+
+.commands-hero__lead {
+  color: #cfcfc9;
+  font-size: 1.02em;
+  line-height: 1.7;
+}
+
+.commands-hero__lead code,
+.commands-group__desc code,
+.command-card__desc code {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.92em;
+  color: #ffe873;
+  background: rgba(255, 215, 0, 0.1);
+  border: 1px solid rgba(255, 215, 0, 0.18);
+  border-radius: 5px;
+  padding: 0.05em 0.35em;
+}
+
+.commands-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  margin: 2rem 0 1.4rem;
+}
+
+.commands-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: rgba(10, 10, 10, 0.78);
+  border: 1px solid rgba(255, 215, 0, 0.18);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  backdrop-filter: blur(12px) saturate(1.1);
+}
+
+.commands-stat__value {
+  font-family: "Albert Sans", sans-serif;
+  font-size: 1.7em;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.commands-stat__label {
+  font-size: 0.74em;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--primary);
+}
+
+.commands-jump {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.commands-jump a {
+  display: inline-block;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(168, 176, 179, 0.25);
+  background: rgba(10, 10, 10, 0.8);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.84em;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.commands-jump a:hover,
+.commands-jump a:focus-visible {
+  border-color: rgba(255, 215, 0, 0.5);
+  background: rgba(255, 215, 0, 0.08);
+  color: var(--accent);
+  outline: none;
+}
+
+.commands-jump__staff {
+  border-style: dashed !important;
+}
+
+.commands-empty {
+  margin-top: 1.2rem;
+  padding: 1rem 1.2rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 215, 0, 0.25);
+  background: rgba(10, 10, 10, 0.82);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  backdrop-filter: blur(12px) saturate(1.1);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.commands-empty a {
+  color: var(--accent);
+}
+
+.commands-group {
+  margin-bottom: var(--spacing-lg);
+  scroll-margin-top: 90px;
+}
+
+.commands-group__head {
+  border-left: 3px solid rgba(255, 215, 0, 0.65);
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1.1rem;
+  border-radius: 0 12px 12px 0;
+  background: rgba(10, 10, 10, 0.78);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  backdrop-filter: blur(12px) saturate(1.1);
+}
+
+.commands-group__head .section-title {
+  justify-content: flex-start;
+  margin-bottom: 0.35rem;
+}
+
+.commands-group__desc {
+  color: #b9bcba;
+  font-size: 0.92em;
+  line-height: 1.6;
+  max-width: 820px;
+}
+
+.commands-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 0.85rem;
+}
+
+.command-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1rem 1.05rem;
+  border-radius: 14px;
+  background: rgba(10, 10, 10, 0.82);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+  border: 1px solid rgba(168, 176, 179, 0.16);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.command-card:hover {
+  border-color: rgba(255, 215, 0, 0.32);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+}
+
+.command-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+}
+
+.command-card__usage {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.35rem 0.6rem;
+  border-radius: 7px;
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 215, 0, 0.34);
+  color: #ffe873;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.84em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.command-card__aliases {
+  font-size: 0.72em;
+  color: var(--primary);
+}
+
+.command-card__aliases .notranslate {
+  color: #cfcfc9;
+}
+
+.command-card__desc {
+  color: #cdd0ce;
+  font-size: 0.9em;
+  line-height: 1.62;
+}
+
+.command-card--staff {
+  border-color: rgba(0, 136, 179, 0.32);
+  background: rgba(13, 20, 24, 0.86);
+}
+
+.command-card--staff:hover {
+  border-color: rgba(102, 217, 255, 0.45);
+}
+
+.commands-staff {
+  margin-top: var(--spacing-lg);
+  padding: var(--spacing-md) 1.2rem;
+  border: 1px dashed rgba(168, 176, 179, 0.25);
+  border-radius: 18px;
+  background: rgba(10, 10, 10, 0.72);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+  scroll-margin-top: 90px;
+}
+
+.commands-staff__badge {
+  display: inline-block;
+  margin-bottom: 0.6rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(102, 217, 255, 0.42);
+  background: rgba(0, 136, 179, 0.16);
+  color: #9fe4ff;
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.commands-staff__group {
+  margin-top: 1.6rem;
+}
+
+/* Aerisire între propoziția secțiunii și cardurile de comenzi. */
+.commands-staff__group .commands-group__desc {
+  margin-bottom: 1.1rem;
+}
+
+.commands-staff__title {
+  font-family: "Albert Sans", sans-serif;
+  color: var(--text);
+  font-size: 1.15em;
+  margin-bottom: 0.3rem;
+}
+
+.commands-cta {
+  margin-top: var(--spacing-lg);
+  padding: 1.5rem 1.6rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 215, 0, 0.28);
+  background: rgba(10, 10, 10, 0.85);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  backdrop-filter: blur(16px) saturate(1.15);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+}
+
+.commands-cta p {
+  color: #c6c9c7;
+  line-height: 1.6;
+  margin-top: 0.4rem;
+}
+
+.commands-cta__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.commands-cta__back {
+  color: var(--primary);
+  font-size: 0.86em;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(168, 176, 179, 0.3);
+}
+
+.commands-cta__back:hover,
+.commands-cta__back:focus-visible {
+  color: var(--accent);
+  border-color: rgba(255, 215, 0, 0.5);
+  outline: none;
+}
+
+@media (max-width: 767px) {
+  .commands-main {
+    width: calc(100% - 1.4rem);
+    padding-top: var(--spacing-md);
+  }
+
+  .commands-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .commands-cta {
+    padding: 1.2rem;
+  }
+
+  .commands-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
