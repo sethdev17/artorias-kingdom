@@ -186,7 +186,7 @@ function scheduleFlush() {
  * Se apelează din middleware-ul Express pentru fiecare pagină EJS servită.
  * `translated` = true când URL-ul a avut prefix /en/ sau /ro/.
  */
-export function recordPageView(req, { translated = false } = {}) {
+export function recordPageView(req, { translated = false, pagePath = "", referrer = "" } = {}) {
   const dateKey = getDateKey();
   const day = getDayStore(dateKey);
 
@@ -207,13 +207,15 @@ export function recordPageView(req, { translated = false } = {}) {
   const lang = detectLanguage(req.headers["accept-language"]);
   day.languages[lang] = (day.languages[lang] || 0) + 1;
 
-  // Referrer
-  const ref = req.headers.referer || req.headers.referrer || "";
+  // Referrer (în modul split Cloudflare -> Render, browserul trimite document.referrer)
+  const ref = referrer || req.headers.referer || req.headers.referrer || "";
   const category = categorizeReferrer(ref);
   day.referrers[category] = (day.referrers[category] || 0) + 1;
 
   // Pagină
-  const page = req.path || "/";
+  const allowedPages = new Set(["/", "/contact", "/comenzi-saber", "/termeni"]);
+  const rawPage = String(pagePath || req.path || "/").split("?")[0].replace(/\/+$/, "") || "/";
+  const page = allowedPages.has(rawPage) ? rawPage : (pagePath ? "Altă pagină" : rawPage);
   day.pages[page] = (day.pages[page] || 0) + 1;
 
   // Ora locală a serverului (pentru graficul pe ore)

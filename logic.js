@@ -109,24 +109,324 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 5. WIDGET DISCORD
-    const fetchDiscordStatus = async () => {
+    // 5. WIDGET DISCORD + CARD SABER (funcționează atât local/Render cât și de pe Cloudflare Pages)
+    const isBackendOrigin =
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1' ||
+        /\.onrender\.com$/i.test(window.location.hostname);
+    const API_BASE = isBackendOrigin ? '' : 'https://artorias-kingdom.onrender.com';
+
+    const STATUS_LABELS = {
+        online: 'Online',
+        idle: 'Inactivă',
+        dnd: 'Ocupată',
+        offline: 'Offline'
+    };
+
+    const saberAvatarEl = document.getElementById('saber-avatar');
+    if (saberAvatarEl) {
+        saberAvatarEl.addEventListener('error', () => {
+            if (!saberAvatarEl.src.endsWith('/images/logo.png')) {
+                saberAvatarEl.src = '/images/logo.png';
+            }
+        });
+    }
+
+    const updateSaberWidget = (data) => {
+        const widget = document.getElementById('saber-widget');
+        if (!widget || !data || widget.classList.contains('is-unavailable')) return;
+
+        const status = STATUS_LABELS[data.botStatus] ? data.botStatus : 'offline';
+        const nameEl = document.getElementById('saber-bot-name');
+        const dotEl = document.getElementById('saber-status-dot');
+        const badgeEl = document.getElementById('saber-status-badge');
+        const statusTextEl = document.getElementById('saber-status-text');
+        const pingEl = document.getElementById('saber-ping');
+        const onlineEl = document.getElementById('saber-online-members');
+        const totalEl = document.getElementById('saber-total-members');
+        const commandsEl = document.getElementById('saber-commands-count');
+        const activeEl = document.getElementById('saber-active-yesterday');
+        const monsterBox = document.getElementById('saber-monster');
+        const monsterText = document.getElementById('saber-monster-text');
+
+        if (saberAvatarEl && data.botAvatar) {
+            saberAvatarEl.src = data.botAvatar;
+        }
+        if (nameEl && data.botName) {
+            nameEl.textContent = data.botName;
+        }
+        if (dotEl) {
+            dotEl.className = `saber-status-dot saber-status-dot--${status}`;
+        }
+        if (badgeEl) {
+            badgeEl.className = `saber-badge saber-badge--${status}`;
+        }
+        if (statusTextEl) {
+            statusTextEl.textContent = data.available ? STATUS_LABELS[status] : 'Se conectează...';
+        }
+        if (pingEl) {
+            if (status !== 'offline' && typeof data.ping === 'number') {
+                pingEl.textContent = ` · ${data.ping} ms`;
+                pingEl.hidden = false;
+            } else {
+                pingEl.textContent = '';
+                pingEl.hidden = true;
+            }
+        }
+        if (onlineEl && typeof data.onlineMembers === 'number') {
+            onlineEl.textContent = String(data.onlineMembers);
+        }
+        if (totalEl && typeof data.totalMembers === 'number') {
+            totalEl.textContent = String(data.totalMembers);
+        }
+        if (commandsEl) {
+            commandsEl.textContent = typeof data.commandsCount === 'number' ? String(data.commandsCount) : '—';
+        }
+        if (activeEl) {
+            activeEl.textContent = typeof data.activeYesterday === 'number' ? String(data.activeYesterday) : '—';
+        }
+        if (monsterBox && monsterText) {
+            if (data.activeMonster && data.activeMonster.name) {
+                monsterText.textContent = '';
+                monsterText.append('Luptă activă pe server: ');
+                const strong = document.createElement('strong');
+                strong.className = 'notranslate';
+                strong.textContent = data.activeMonster.name;
+                monsterText.appendChild(strong);
+                monsterText.append(' (');
+                const hpSpan = document.createElement('span');
+                hpSpan.className = 'notranslate';
+                hpSpan.textContent = `${data.activeMonster.hp} / ${data.activeMonster.maxHp} HP`;
+                monsterText.appendChild(hpSpan);
+                monsterText.append(')');
+                monsterBox.hidden = false;
+            } else {
+                monsterBox.hidden = true;
+            }
+        }
+    };
+
+    const appendFormattedDescription = (p, text) => {
+        const parts = String(text || '').split(/(`[^`]+`)/g);
+        parts.forEach((part) => {
+            if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+                const code = document.createElement('code');
+                code.textContent = part.slice(1, -1);
+                p.appendChild(code);
+            } else if (part) {
+                p.appendChild(document.createTextNode(part));
+            }
+        });
+    };
+
+    const buildCommandCard = (cmd, isStaff) => {
+        const article = document.createElement('article');
+        article.className = isStaff ? 'command-card command-card--staff' : 'command-card';
+
+        const head = document.createElement('div');
+        head.className = 'command-card__head';
+
+        const usage = document.createElement('code');
+        usage.className = 'command-card__usage notranslate';
+        usage.textContent = cmd.usage || '';
+        head.appendChild(usage);
+
+        if (Array.isArray(cmd.aliases) && cmd.aliases.length) {
+            const aliases = document.createElement('span');
+            aliases.className = 'command-card__aliases';
+            aliases.append('și ');
+            const list = document.createElement('span');
+            list.className = 'notranslate';
+            list.textContent = cmd.aliases.join(', ');
+            aliases.appendChild(list);
+            head.appendChild(aliases);
+        }
+
+        const desc = document.createElement('p');
+        desc.className = 'command-card__desc';
+        appendFormattedDescription(desc, cmd.description);
+
+        article.appendChild(head);
+        article.appendChild(desc);
+        return article;
+    };
+
+    const hydrateCommandsCatalog = (data) => {
+        const main = document.querySelector('.commands-main');
+        const groups = data?.commandCatalog?.groups;
+        if (!main || !Array.isArray(groups) || !groups.length) return;
+
+        const emptyNotice = main.querySelector('.commands-empty');
+        const publicGroups = groups.filter((g) => !g.staffOnly && Array.isArray(g.commands) && g.commands.length);
+        const staffGroups = groups.filter((g) => g.staffOnly && Array.isArray(g.commands) && g.commands.length);
+        const uniqueCount = groups.reduce((sum, g) => sum + (g.commands?.length || 0), 0);
+        if (!uniqueCount) return;
+
+        const totalCount = typeof data.commandsCount === 'number' && data.commandsCount > 0 ? data.commandsCount : uniqueCount;
+        const aliasCount = Math.max(totalCount - uniqueCount, 0);
+        const publicCount = publicGroups.reduce((n, g) => n + g.commands.length, 0);
+
+        const statValues = main.querySelectorAll('.commands-stats .commands-stat__value');
+        if (statValues.length >= 4) {
+            statValues[0].textContent = String(totalCount);
+            statValues[1].textContent = String(uniqueCount);
+            statValues[2].textContent = String(aliasCount);
+            statValues[3].textContent = String(publicCount);
+        }
+
+        // Dacă HTML-ul static nu a avut catalogul la build, îl construim acum din API.
+        if (!emptyNotice) return;
+
+        const hero = main.querySelector('.commands-hero');
+        const cta = main.querySelector('.commands-cta');
+        if (hero) {
+            const nav = document.createElement('nav');
+            nav.className = 'commands-jump';
+            nav.setAttribute('aria-label', 'Sari la o secțiune');
+            publicGroups.forEach((group) => {
+                const a = document.createElement('a');
+                a.href = `#${group.id}`;
+                a.textContent = group.title;
+                nav.appendChild(a);
+            });
+            if (staffGroups.length) {
+                const a = document.createElement('a');
+                a.href = '#staff';
+                a.className = 'commands-jump__staff';
+                a.textContent = 'Pentru staff';
+                nav.appendChild(a);
+            }
+            emptyNotice.replaceWith(nav);
+        }
+
+        const insertBeforeTarget = cta || null;
+        publicGroups.forEach((group) => {
+            const section = document.createElement('section');
+            section.className = 'commands-group';
+            section.id = group.id;
+            section.setAttribute('aria-labelledby', `${group.id}-title`);
+
+            const head = document.createElement('div');
+            head.className = 'commands-group__head';
+            const h2 = document.createElement('h2');
+            h2.className = 'section-title';
+            h2.id = `${group.id}-title`;
+            h2.textContent = group.title;
+            const desc = document.createElement('p');
+            desc.className = 'commands-group__desc';
+            desc.textContent = group.description || '';
+            head.appendChild(h2);
+            head.appendChild(desc);
+
+            const grid = document.createElement('div');
+            grid.className = 'commands-grid';
+            group.commands.forEach((cmd) => grid.appendChild(buildCommandCard(cmd, false)));
+
+            section.appendChild(head);
+            section.appendChild(grid);
+            main.insertBefore(section, insertBeforeTarget);
+        });
+
+        if (staffGroups.length) {
+            const staffSection = document.createElement('section');
+            staffSection.className = 'commands-staff';
+            staffSection.id = 'staff';
+            staffSection.setAttribute('aria-labelledby', 'staff-title');
+
+            const staffHead = document.createElement('div');
+            staffHead.className = 'commands-group__head';
+            const badge = document.createElement('span');
+            badge.className = 'commands-staff__badge';
+            badge.textContent = 'Doar staff';
+            const h2 = document.createElement('h2');
+            h2.className = 'section-title';
+            h2.id = 'staff-title';
+            h2.textContent = 'Comenzi pentru echipă';
+            const p = document.createElement('p');
+            p.className = 'commands-group__desc';
+            appendFormattedDescription(p, 'Aceste comenzi nu apar în `!ajutor`, pentru că necesită permisiuni de moderare sau administrare. Le găsești aici ca să știi ce poate face echipa serverului.');
+            staffHead.appendChild(badge);
+            staffHead.appendChild(h2);
+            staffHead.appendChild(p);
+            staffSection.appendChild(staffHead);
+
+            staffGroups.forEach((group) => {
+                const sub = document.createElement('div');
+                sub.className = 'commands-staff__group';
+                sub.id = group.id;
+                const h3 = document.createElement('h3');
+                h3.className = 'commands-staff__title';
+                h3.textContent = group.title;
+                const desc = document.createElement('p');
+                desc.className = 'commands-group__desc';
+                desc.textContent = group.description || '';
+                const grid = document.createElement('div');
+                grid.className = 'commands-grid';
+                group.commands.forEach((cmd) => grid.appendChild(buildCommandCard(cmd, true)));
+                sub.appendChild(h3);
+                sub.appendChild(desc);
+                sub.appendChild(grid);
+                staffSection.appendChild(sub);
+            });
+
+            main.insertBefore(staffSection, insertBeforeTarget);
+        }
+    };
+
+    const fetchDiscordInviteFallback = async (countElement) => {
         const inviteCode = '7bkkg9a5ee';
         const apiUrl = `https://discord.com/api/v9/invites/${inviteCode}?with_counts=true`;
+        const response = await fetch(apiUrl);
+        if (!response.ok) throw new Error('Network response was not ok');
+        const data = await response.json();
+        const online = Number(data.approximate_presence_count);
+        const total = Number(data.approximate_member_count);
+        if (Number.isFinite(online) && Number.isFinite(total)) {
+            if (countElement) countElement.textContent = `${online} / ${total}`;
+            const widget = document.getElementById('saber-widget');
+            if (widget && !widget.classList.contains('is-unavailable')) {
+                const onlineEl = document.getElementById('saber-online-members');
+                const totalEl = document.getElementById('saber-total-members');
+                if (onlineEl) onlineEl.textContent = String(online);
+                if (totalEl) totalEl.textContent = String(total);
+            }
+        }
+    };
+
+    const fetchDiscordStatus = async () => {
         const countElement = document.getElementById('discord-member-count');
-        if (!countElement) return;
         try {
-            const response = await fetch(apiUrl);
-            if (!response.ok) throw new Error('Network response was not ok');
-            const data = await response.json();
-            countElement.textContent = `${data.approximate_presence_count} / ${data.approximate_member_count}`;
+            const response = await fetch(`${API_BASE}/api/bot-stats`, {
+                cache: 'no-store',
+                credentials: 'omit',
+            });
+            if (response.ok) {
+                const data = await response.json();
+                if (data && data.available) {
+                    if (countElement) {
+                        countElement.textContent = `${data.onlineMembers} / ${data.totalMembers}`;
+                    }
+                    updateSaberWidget(data);
+                    hydrateCommandsCatalog(data);
+                    return;
+                }
+            }
+        } catch (error) {
+            console.warn('Bot stats indisponibile momentan, folosim fallback Discord:', error);
+        }
+
+        try {
+            await fetchDiscordInviteFallback(countElement);
         } catch (error) {
             console.error('Failed to fetch Discord status:', error);
-            countElement.textContent = 'N/A';
+            if (countElement && countElement.textContent === '.../...') {
+                countElement.textContent = 'N/A';
+            }
         }
     };
 
     fetchDiscordStatus();
+    setInterval(fetchDiscordStatus, 3 * 60 * 1000);
 });
 
 // 6. SCHIMBARE FUNDAL LA SCROLL (MOBIL)

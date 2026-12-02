@@ -80,6 +80,9 @@ function isAllowedOrigin(origin) {
   // adresele din rețeaua locală (telefon pe același Wi-Fi etc.).
   try {
     const u = new URL(origin);
+    if (u.protocol === "https:" && (u.hostname === "artorias-kingdom.pages.dev" || u.hostname.endsWith(".artorias-kingdom.pages.dev"))) {
+      return true;
+    }
     if (u.protocol === "http:") {
       if (["localhost", "127.0.0.1", "[::1]", "::1"].includes(u.hostname)) {
         return true;
@@ -338,6 +341,12 @@ app.post("/api/bot-stats", botStatsLimiter, async (req, res) => {
   }
 });
 
+// Datele publice ale lui Saber pentru frontend (inclusiv de pe Cloudflare Pages).
+app.get("/api/bot-stats", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  return res.json({ ok: true, ...getPublicBotStats() });
+});
+
 // --- API: CUNOȘTINȚE PENTRU AI (site -> bot) ---
 app.get("/api/ai-knowledge", (req, res) => {
   const auth = verifyBotApiKey(req);
@@ -363,6 +372,18 @@ app.post("/api/site-event", siteEventLimiter, (req, res) => {
     return res.status(403).json({ ok: false });
   }
   const name = typeof req.body?.event === "string" ? req.body.event : "";
+  if (name === "pageview") {
+    try {
+      recordPageView(req, {
+        translated: Boolean(req.body?.translated),
+        pagePath: typeof req.body?.page === "string" ? req.body.page : "/",
+        referrer: typeof req.body?.referrer === "string" ? req.body.referrer : "",
+      });
+    } catch (err) {
+      console.error("[analytics] pageview event:", err.message);
+    }
+    return res.json({ ok: true });
+  }
   if (name) recordSiteEvent(name);
   res.json({ ok: true });
 });
