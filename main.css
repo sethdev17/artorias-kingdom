@@ -869,17 +869,19 @@ footer::before {
 .maintenance-banner {
   position: relative;
   overflow: hidden;
-  padding: 0.62rem 0;
-  color: #f3e9c8;
+  padding: 0.6rem 0;
+  color: #efe8d5;
   background:
-    linear-gradient(90deg, rgba(201, 168, 76, 0.22), rgba(12, 12, 12, 0.96) 24%, rgba(12, 12, 12, 0.96) 76%, rgba(201, 168, 76, 0.22));
-  border-bottom: 1px solid rgba(255, 215, 0, 0.32);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
-  font-size: 0.9rem;
-  line-height: 1.4;
+    linear-gradient(90deg, rgba(255, 215, 0, 0.12), transparent 18%, transparent 82%, rgba(255, 215, 0, 0.12)),
+    linear-gradient(180deg, #121214, #0b0b0d);
+  border-bottom: 1px solid rgba(255, 215, 0, 0.3);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  letter-spacing: 0.2px;
   white-space: nowrap;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
 
 /* Textul pentru cititoarele de ecran; vizual e ascuns cât timp merge ticker-ul. */
@@ -900,7 +902,7 @@ footer::before {
 .maintenance-banner__marquee {
   display: flex;
   width: max-content;
-  animation: maintenance-marquee 42s linear infinite;
+  animation: maintenance-marquee 48s linear infinite;
   will-change: transform;
 }
 
@@ -909,15 +911,13 @@ footer::before {
   flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
-  gap: 2rem;
+  gap: 2.4rem;
   min-width: 100vw;
-  padding: 0 2rem;
+  padding: 0 2.4rem;
 }
 
 .maintenance-banner__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
+  flex: 0 0 auto;
   white-space: nowrap;
 }
 
@@ -926,14 +926,11 @@ footer::before {
   flex: 0 0 auto;
 }
 
-.maintenance-banner strong {
-  color: var(--secondary-accent, #ffd700);
-  font-weight: 700;
-}
-
 .maintenance-banner__separator {
-  margin-left: 0.5rem;
+  flex: 0 0 auto;
   color: rgba(255, 215, 0, 0.55);
+  font-size: 0.9em;
+  line-height: 1;
 }
 
 @keyframes maintenance-marquee {
@@ -948,8 +945,8 @@ footer::before {
   }
 
   .maintenance-banner__track {
-    gap: 1.2rem;
-    padding: 0 1rem;
+    gap: 1.6rem;
+    padding: 0 1.4rem;
   }
 }
 
@@ -1037,12 +1034,21 @@ body.maintenance-overlay-open {
   box-shadow: 0 0 30px rgba(255, 215, 0, 0.15);
 }
 
+.maintenance-overlay__eyebrow {
+  margin: 0 0 6px;
+  color: rgba(255, 215, 0, 0.85);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
 .maintenance-overlay__title {
   font-family: "Albert Sans", sans-serif;
   font-size: clamp(1.4rem, 4vw, 1.8rem);
   color: var(--secondary-accent);
   letter-spacing: 0.3px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .maintenance-overlay__desc {

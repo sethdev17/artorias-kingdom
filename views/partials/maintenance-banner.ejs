@@ -2,27 +2,30 @@
      sau din /admin/maintenance, fără repornire. -->
 <% if (typeof siteMaintenance !== 'undefined' && siteMaintenance && siteMaintenance.enabled) { %>
 <%
-  const maintenanceLabel = siteMaintenance.hard ? 'Mentenanță totală:' : 'Mentenanță:';
+  const maintenanceMessage = String(siteMaintenance.message || '').replace(/\s+/g, ' ').trim();
+  // Mesajul implicit începe deja cu „Mentenanță…”, deci nu-l mai prefixăm.
+  const maintenanceLabel = /^mentenan/i.test(maintenanceMessage)
+    ? ''
+    : (siteMaintenance.hard ? 'Mentenanță totală' : 'Mentenanță');
+  const maintenanceLine = maintenanceLabel
+    ? `${maintenanceLabel}: ${maintenanceMessage}`
+    : maintenanceMessage;
 %>
 <div class="maintenance-banner notranslate" role="status" aria-live="polite">
-  <!-- O singură versiune pentru cititoarele de ecran. -->
+  <!-- O singură versiune, lizibilă, pentru cititoarele de ecran. -->
   <span class="maintenance-banner__static">
     <span class="maintenance-banner__icon" aria-hidden="true">🛠️</span>
-    <strong><%= maintenanceLabel %></strong> <%= siteMaintenance.message %>
+    <%= maintenanceLine %>
   </span>
 
-  <!-- Ticker continuu: două benzi identice, fiecare cu mesajul repetat,
-       ca să nu apară goluri între bucle. Este decorativ pentru cititoare. -->
+  <!-- Ticker continuu: două benzi identice; animația mută exact o bandă,
+       deci bucla nu are salturi sau goluri. Este decorativ pentru cititoare. -->
   <div class="maintenance-banner__marquee" aria-hidden="true">
     <% for (let band = 0; band < 2; band += 1) { %>
       <div class="maintenance-banner__track">
-        <% for (let item = 0; item < 3; item += 1) { %>
-          <span class="maintenance-banner__item">
-            <span class="maintenance-banner__icon">🛠️</span>
-            <strong><%= maintenanceLabel %></strong>
-            <span><%= siteMaintenance.message %></span>
-            <span class="maintenance-banner__separator">•</span>
-          </span>
+        <% for (let item = 0; item < 4; item += 1) { %>
+          <span class="maintenance-banner__item"><%= maintenanceLine %></span>
+          <span class="maintenance-banner__separator">•</span>
         <% } %>
       </div>
     <% } %>
