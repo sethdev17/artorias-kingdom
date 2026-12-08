@@ -42,7 +42,7 @@ function getLogoAttachment() {
     logoAttachmentPromise = fs
       .readFile(LOGO_PATH)
       .then((buf) => ({
-        filename: 'logo.png',
+        filename: 'ak-craciun.png',
         content: buf.toString('base64'),
         content_type: 'image/png',
         content_id: LOGO_CID,
