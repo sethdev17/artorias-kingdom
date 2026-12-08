@@ -23,6 +23,31 @@ const VIEWS = path.join(__dirname, "views");
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
+// --- Tema live de pe Render, ca site-ul static să se nască cu tema corectă ---
+// Fără asta, build-ul de pe Pages randează mereu tema "normal" (mașina de
+// build n-are data/theme.json), iar la încărcare site-state.js o schimbă
+// abia după fetch-ul către /api/site-state — o secundă se vede site-ul
+// normal (flash). Luăm tema live de la Render și o punem în SITE_THEME
+// doar pentru acest build, fără să scriem nimic pe disc; dacă Render nu
+// răspunde, rămâne tema locală (data/theme.json / .env).
+try {
+  const res = await fetch("https://artorias-kingdom.onrender.com/api/site-state", {
+    signal: AbortSignal.timeout(30000),
+  });
+  const data = await res.json();
+  const liveTheme = String(data?.theme ?? "").trim().toLowerCase();
+  if (["normal", "craciun", "halloween"].includes(liveTheme)) {
+    process.env.SITE_THEME = liveTheme;
+    console.log(`✅ Tema live de pe Render: ${liveTheme} (site-ul static se construiește cu ea)`);
+  } else {
+    console.warn("⚠️  Render a întors o temă necunoscută — build cu tema locală.");
+  }
+} catch (err) {
+  console.warn(
+    `⚠️  Nu am putut lua tema live de pe Render (${err.message}) — build cu tema locală.`,
+  );
+}
+
 // --- Locals identice cu middleware-ul din server.js ---
 // Pagina statică nu are sesiune de staff, deci mentenanța hard se aplică
 // tuturor. Restul câmpurilor vin din aceleași module ca pe server.
