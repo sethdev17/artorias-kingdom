@@ -7,6 +7,8 @@ import { fileURLToPath } from "url";
 import {
   getMaintenance,
   getPublicSite,
+  getThemeAssets,
+  getThemeCss,
   NOTICE,
   DISCORD_INVITE,
   BRAND_DESCRIPTION,
@@ -39,6 +41,8 @@ const baseLocals = {
   discordInvite: hardActive ? "#" : DISCORD_INVITE,
   discordInviteBlocked: hardActive,
   discordStats: getPublicBotStats(),
+  theme: getThemeAssets(),
+  themeCss: getThemeCss(),
   brandDescription: BRAND_DESCRIPTION,
   contactBlocked: hardActive,
   currentPage: "/",

@@ -169,7 +169,7 @@ header.top-bar .logo-text-image:hover {
 /* ===== PC & TABLET LAYOUT (SCREENS ≥ 768px) ===== */
 @media (min-width: 768px) {
   body.kingdom {
-    background-image: url('/images/pc-bg-1-v2.png'), url('/images/pc-bg-2-v2.png');
+    background-image: url('/images/pc-bg-1.png'), url('/images/pc-bg-2.png');
     background-position: top left, bottom right;
     background-repeat: no-repeat, no-repeat;
     background-attachment: fixed, fixed;
@@ -226,7 +226,7 @@ header.top-bar .logo-text-image:hover {
   }
 
   body.kingdom::before {
-    background-image: url('/images/ph-bg-1-v2.png');
+    background-image: url('/images/ph-bg-1.png');
     background-position: top left;
     opacity: 1;
     top: 70px;
@@ -234,7 +234,7 @@ header.top-bar .logo-text-image:hover {
   }
 
   body.kingdom::after {
-    background-image: url('/images/ph-bg-2-v2.png');
+    background-image: url('/images/ph-bg-2.png');
     background-position: bottom right;
     opacity: 0;
     background-attachment: scroll;

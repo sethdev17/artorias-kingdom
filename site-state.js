@@ -431,6 +431,43 @@
     }
   }
 
+  // --- Tema sezonieră (doar pe site-ul static) ---
+  // Pe Express, EJS-ul a randat deja tema corect. Aici, pe Cloudflare
+  // Pages, o aplicăm din mers: fundalurile din <style id="ak-theme-style">
+  // și pozele (logo, welcome, favicon) din tema activă.
+  function syncTheme(data) {
+    var assets = data.themeAssets;
+    if (!assets) return;
+
+    var style = document.getElementById("ak-theme-style");
+    if (style && typeof data.themeCss === "string") {
+      style.textContent = data.themeCss;
+    }
+
+    var logoFiles = ["logo.png", "ak-craciun.png", "ak-halloween.png"];
+    var welcomeFiles = ["welcome.gif", "welcome-craciun.gif", "welcome-halloween.gif"];
+
+    document.querySelectorAll("img").forEach(function (img) {
+      var src = img.getAttribute("src") || "";
+      if (
+        logoFiles.some(function (f) {
+          return src.indexOf("/images/" + f) !== -1;
+        })
+      ) {
+        img.setAttribute("src", assets.logo);
+      } else if (
+        welcomeFiles.some(function (f) {
+          return src.indexOf("/images/" + f) !== -1;
+        })
+      ) {
+        img.setAttribute("src", assets.welcome);
+      }
+    });
+
+    var fav = document.querySelector('link[rel="icon"]');
+    if (fav) fav.setAttribute("href", assets.logo);
+  }
+
   async function syncSiteState() {
     if (isBackendOrigin) {
       window.dispatchEvent(
@@ -468,6 +505,7 @@
       syncBanner(data.maintenance);
       syncOverlay(data.maintenance, data.hardActive);
       syncInteractiveLocks(data.maintenance, data.hardActive, data.discordInvite);
+      syncTheme(data);
 
       window.__AK_NOTICE = data.notice || null;
       window.dispatchEvent(new CustomEvent("ak:notice-updated", { detail: window.__AK_NOTICE }));

@@ -21,6 +21,11 @@ import {
   getMaintenance,
   getPublicSite,
   getAiKnowledge,
+  getTheme,
+  getThemeAssets,
+  getThemeCss,
+  setThemeOverride,
+  clearThemeOverride,
   setMaintenanceOverride,
   clearMaintenanceOverride,
   NOTICE,
@@ -272,6 +277,8 @@ app.use((req, res, next) => {
 
   res.locals.site = { ...site, brandDescription: BRAND_DESCRIPTION };
   res.locals.siteNotice = hardActive ? null : NOTICE;
+  res.locals.theme = getThemeAssets();
+  res.locals.themeCss = getThemeCss();
   res.locals.maintenance = maintenance;
   res.locals.siteMaintenance = maintenance;
   res.locals.maintenanceStaff = staff;
@@ -368,6 +375,9 @@ app.get("/api/site-state", (req, res) => {
     hardActive,
     notice: hardActive ? null : NOTICE,
     discordInvite: hardActive ? "#" : DISCORD_INVITE,
+    theme: getTheme(),
+    themeAssets: getThemeAssets(),
+    themeCss: getThemeCss(),
   });
 });
 
@@ -543,6 +553,44 @@ app.get("/api/maintenance", (req, res) => {
 app.post("/api/maintenance", maintenanceAdminLimiter, (req, res) => {
   if (!rejectMaintenanceAdmin(req, res)) return;
   return applyMaintenanceUpdate(req, res);
+});
+
+// --- ADMIN: TEMA SEZONIERĂ (normal / craciun / halloween) ---
+// Aceeași cheie ca la mentenanță (x-maintenance-key). Se aplică imediat,
+// fără repornire, pentru toată lumea — inclusiv pe site-ul static, care
+// își ia tema din /api/site-state.
+app.get("/admin/theme", maintenanceAdminLimiter, (req, res) => {
+  if (!rejectMaintenanceAdmin(req, res)) return;
+  return res.json({ ok: true, theme: getTheme(), assets: getThemeAssets() });
+});
+
+app.post("/admin/theme", maintenanceAdminLimiter, (req, res) => {
+  if (!rejectMaintenanceAdmin(req, res)) return;
+
+  const body = req.body || {};
+  const wantsClear =
+    body.clear === true ||
+    String(body.action || "").toLowerCase() === "clear";
+
+  if (wantsClear) {
+    return res.json({
+      ok: true,
+      cleared: true,
+      theme: clearThemeOverride(),
+      assets: getThemeAssets(),
+    });
+  }
+
+  const theme = String(body.theme || "").trim().toLowerCase();
+  if (!["normal", "craciun", "halloween"].includes(theme)) {
+    return res.status(400).json({
+      ok: false,
+      error: 'theme trebuie să fie "normal", "craciun" sau "halloween".',
+    });
+  }
+
+  setThemeOverride(theme);
+  return res.json({ ok: true, theme: getTheme(), assets: getThemeAssets() });
 });
 
 function isDateKey(value) {
