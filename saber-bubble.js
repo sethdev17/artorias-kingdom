@@ -5,7 +5,8 @@
 //   • salut în funcție de ora vizitatorului + limba browserului
 //   • reacții contextuale când te întorci de pe Contact / Reguli / Comenzi
 //   • reacții scurte la hover pe linkurile interne ale site-ului
-//   • „pat pat” pe avatar (easter egg), cu particule
+//   • „pat pat” pe avatar (easter egg), cu particule și replici speciale la milestone-uri
+//   • reacție la pauză lungă (30 s fără interacțiune) și la click pe logo
 //   • scriere cu efect de mașină de scris, fără să spargă emoji-urile
 //
 // Starea se păstrează în localStorage, doar local, fără date personale.
@@ -108,23 +109,35 @@
   const RO = {
     greetings: {
       morning: ['Bună dimineața! ☀️', 'Neața! ☕', 'Bună dimineața! Ai dormit destul? 👀'],
-      afternoon: ['Bună ziua! 🌤️', 'Salut! ☀️', 'Bună! Te-ai oprit exact unde trebuie. ✨'],
-      evening: ['Bună seara! 🌙', 'Seară bună! ✨', 'Bună seara! Serverul e mai viu seara, știai? 👀'],
-      night: ['Bună noaptea! 🌟', 'Noaptea bună! 🌙', 'Ooh, un noctambul! 🌙'],
+      afternoon: ['Bună ziua! 🌤️', 'Salut! ☀️', 'Bună! Te-ai oprit exact unde trebuie. ✨', 'Ce-ai mâncat bun la prânz? 🍽️'],
+      evening: ['Bună seara! 🌙', 'Seară bună! ✨', 'Bună seara! Serverul e mai viu seara, știai? 👀', 'Dacă tot te relaxezi, ce-ai zice să intri pe server să vorbești cu noi așa de seară? 🤭', 'Că tot e seară, ce-ai zice de o vorbă? 😊'],
+      night: ['Bună noaptea! 🌟', 'Noaptea bună! 🌙', 'Ooh, un noctambul! 🌙', 'Wow, dar ce cauți atât de târziu pe aici, ai chef de-o vorbă? 😄', 'E cam târziu, cred că ar fi cazul să te culci. 🌙'],
     },
-    firstVisit: 'Eu sunt Saber, botul comunității. Treci pe la Comenzi să vezi ce pot face. ⚔️',
+    firstVisit: [
+      'Eu sunt Saber, botul comunității. Treci pe la Comenzi să vezi ce pot face. ⚔️',
+      'Bine ai venit, cetățene, eu sunt Saber, apărătoarea acestui Regat! ⚔️',
+      'Salut, bine ai venit pe la noi. Poți accesa pagina de Contact dacă vrei să ne cunoști mai bine. 😄',
+    ],
     returning: [
       'Bine ai revenit! Ce mai faci? 🌸',
       'Iar pe aici? Mă bucur că ți-a plăcut. 😄',
       'Ne vedem des azi — îmi place asta. ✨',
       'Încă o vizită? Serverul te-a cucerit, recunoaște. 😌',
       'Te plimbi prin site? Ia loc, e loc pentru toți. 🍵',
+      'Îți place compania noastră, nu-i așa? 😌',
+      'Nu știam că îți place atât de mult la noi. Ce zici, ni te alături? 😄',
+    ],
+    returningLong: [
+      'A trecut ceva de când ne-am văzut. Mi-a fost dor! 🌸',
+      'În sfârșit! Credeam că ai uitat de noi. 😄',
     ],
     context: {
       contact: [
         'Ai trecut pe la Contact? Dacă ai scris ceva, îți răspundem cât de curând. 💌',
         'Am văzut că ai vizitat pagina de Contact. Sper că nu te-ai răzgândit! 👀',
         'Formularul de contact e mereu deschis dacă vrei să ne scrii. ✍️',
+        'Lasă emoțiile deoparte și scrie-ne ceva frumos! 💌',
+        'Ne-ai scris ceva? Sper că de bine și că nu s-a întâmplat ceva. 👀',
       ],
       rules: [
         'Ai citit regulile? Sunt scurte și ne ajută să ținem comunitatea chill. 🛡️',
@@ -134,7 +147,7 @@
       commands: [
         'Ai văzut comenzile mele? Sunt mai multe decât credeai, nu-i așa? ⚔️',
         'Dacă ai nevoie de ajutor cu o comandă, întreabă-mă pe Discord. 🤖',
-        'Ai fost la Comenzi? Încearcă /help pe server, îți arăt tot. ✨',
+        'Ai fost la Comenzi? Încearcă /ajutor pe server, îți arăt tot. ✨',
       ],
     },
     hover: {
@@ -143,13 +156,13 @@
       commands: 'Am o grămadă de comenzi, te aștept. ⚔️',
       discord: 'Te aștept pe server! 🎮',
       home: 'Aici începe povestea. ✨',
-      default: ['Hmm, bună alegere. 👀', 'Te urmăresc... cu drag. ✨', 'Aproape de un click bun. 😉'],
+      default: ['Hmm, bună alegere. 👀', 'Te urmăresc... cu drag. ✨', 'Aproape de un click bun. 😉', 'Sunt cu ochii pe tine. În sensul bun. 👀⚔️'],
     },
     section: {
       hero: [
         'Bine ai ajuns în regat! Eu sunt Saber, ghidul tău. ⚔️',
         'Stai o clipă, îți arăt ce e prin zonă. 👀',
-        'Ai nimerit exact la intrare. Poftim, fără grabă. 🏰',
+        'Ai nimerit exact la intrare. Intră, fără grabă. 🏰',
         'Aici începe totul. Ia loc și simte-te ca acasă. 🍵',
         'Prima oprire? Bună alegere. Mai ai multe de văzut. ✨',
         'Salut! Dă scroll încet, am pus detalii peste tot. 😄',
@@ -183,10 +196,10 @@
         'Serverul e la un click distanță. Nu te codi. 😄',
         'Hai, mai suntem puțini. Locul tău e liber. ✨',
         'Dacă ai ajuns până aici, hai să ne cunoaștem. 🤝',
-        'Te invit cu drag. Promit că nu mușc. 🐺',
+        'Te invit cu drag. Pe cuvânt de cavaler. ⚔️',
       ],
       footer: [
-        'Ai ajuns la subsol. Aici stau linkurile de folos. 🧰',
+        'Ai ajuns până jos de tot. Aici stau linkurile de folos. 🧰',
         'Footer-ul e mic, dar util. Ca mine. 😌',
         'Înainte să pleci, mai aruncă un ochi prin linkuri. 👀',
         'Te-ai plimbat tot site-ul? Respect. 🫡',
@@ -207,7 +220,7 @@
         'Alege o pagină și hai mai departe. 🚪',
       ],
       'footer-social': [
-        'Urmărește-ne și pe Instagram și TikTok. Nu mușcăm. 📸',
+        'Urmărește-ne și pe Instagram și TikTok. Avem poze faine. 📸',
         'Poze, clipuri, behind the scenes. Te așteptăm. 🎬',
         'Social media e ușa din spate a regatului. 👀',
         'Dacă îți place aici, dă-ne un follow. 💛',
@@ -222,32 +235,64 @@
       ],
     },
     pat: [
-      'Pat pat! ♡ Mă rumeni? 🥰',
-      'Hei, mângâierea e tehnică avansată! ✨',
-      'Mai încet, îmi strici părul. 😤 (dar continuă)',
-      'Pat pat! Acum sunt oficial a ta. 💛',
+      'Pat pat! ♡ ...Mă faci să mă înroșesc. 🥰',
+      'Mai încet, îmi strici părul! 😤 ...bine, continuă.',
+      'Pat pat acceptat. Loialitatea mea e a ta. ⚔️',
       'Aww, pat pat! Ești drăguț. 🌸',
+      'Încă un pat pat și te declar Cavalerul meu. ⚔️',
+      'Hmph! Bine, recunosc, îmi place. 😌',
+      'Să știi că nu las pe oricine să mă mângâie pe cap... tu ai voie. ✨',
+      'Pat pat! Simt cum îmi crește nivelul de fericire. 💛',
+      'Încă unul și îți spun un secret al regatului. 🤫',
+      'Dacă mă mângâi așa, o să-ți fiu loială toată ziua. ⚔️',
+    ],
+    patMilestones: {
+      first: 'Primul pat pat! Să știi că nu-l uit. 🌸',
+      10: '10 pat pat-uri! Ești oficial Cavalerul meu. ⚔️💛',
+      25: '25! Dacă mai continui, îți jur loialitate veșnică. ⚔️',
+      50: '50 de pat pat-uri. Bine, ești preferatul meu. Nu spune la nimeni. 🤫',
+      spam: 'Prea multe pat pat-uri deodată! Amețesc. 😵',
+    },
+    idle: [
+      'Încă ești aici? Mă bucur. Stai cât vrei. 🍵',
+      'Te-ai oprit din scroll? Ia o gură de ceai și continuăm. 🍵',
+    ],
+    logo: [
+      'Ăsta-i regatul nostru. Frumos, nu? 🏰',
+      'Ai dat click pe logo! Ești atent la detalii. 👀',
     ],
   };
 
   const EN = {
     greetings: {
       morning: ['Good morning! ☀️', 'Morning! ☕', 'Good morning! Slept well? 👀'],
-      afternoon: ['Good afternoon! 🌤️', 'Hey there! ☀️', 'Good afternoon! ✨'],
-      evening: ['Good evening! 🌙', 'Evening! ✨', 'Good evening! The server is livelier at night. 👀'],
-      night: ['Good night! 🌟', 'Late night, huh? 🌙', 'A night owl! 🌙'],
+      afternoon: ['Good afternoon! 🌤️', 'Hey there! ☀️', 'Good afternoon! ✨', 'What did you have for lunch? Something good? 🍽️'],
+      evening: ['Good evening! 🌙', 'Evening! ✨', 'Good evening! The server is livelier at night. 👀', 'Since you are relaxing, what do you say about coming to the server to chat with us tonight? 🤭', 'Since it is evening, what do you say about a little chat? 😊'],
+      night: ['Good night! 🌟', 'Late night, huh? 🌙', 'A night owl! 🌙', 'Wow, what are you doing here so late, fancy a chat? 😄', 'It is getting late, I think you should go to sleep. 🌙'],
     },
-    firstVisit: 'I am Saber, the community bot. Check out Commands to see what I can do. ⚔️',
+    firstVisit: [
+      'I am Saber, the community bot. Check out Commands to see what I can do. ⚔️',
+      'Welcome, citizen, I am Saber, the protector of this Kingdom! ⚔️',
+      'Hi, welcome to our place. You can visit the Contact page if you want to get to know us better. 😄',
+    ],
     returning: [
       'Welcome back! How are you? 🌸',
       'Here again? Glad you liked it. 😄',
       'Nice to see you so often. ✨',
       'Another visit? The server got you. 😌',
+      'You like our company, do you not? 😌',
+      'I did not know you liked it here that much. What do you say, will you join us? 😄',
+    ],
+    returningLong: [
+      'It has been a while since we last met. I missed you! 🌸',
+      'Finally! I thought you forgot about us. 😄',
     ],
     context: {
       contact: [
         'Visited Contact? If you wrote something, we will reply soon. 💌',
         'I saw you checked the Contact page. Hope you did not change your mind! 👀',
+        'Put your feelings aside and write us something nice! 💌',
+        'Did you write to us? I hope it is good news and nothing happened. 👀',
       ],
       rules: [
         'Read the rules? They keep the community chill. 🛡️',
@@ -264,7 +309,7 @@
       commands: 'Lots of commands waiting for you. ⚔️',
       discord: 'See you on the server! 🎮',
       home: 'The story starts here. ✨',
-      default: ['Nice choice. 👀', 'Following you... lovingly. ✨', 'One click away. 😉'],
+      default: ['Nice choice. 👀', 'Following you... lovingly. ✨', 'One click away. 😉', 'I have got my eyes on you. In a good way. 👀⚔️'],
     },
     section: {
       hero: [
@@ -304,10 +349,10 @@
         'The server is one click away. Do not be shy. 😄',
         'Come on, we are still few. Your spot is free. ✨',
         'If you made it this far, let us meet. 🤝',
-        'You are invited. I promise I do not bite. 🐺',
+        'You are invited. On my word as a knight. ⚔️',
       ],
       footer: [
-        'You reached the basement. Useful links live here. 🧰',
+        'You made it all the way down. Useful links live here. 🧰',
         'The footer is small but useful. Like me. 😌',
         'Before you go, take one more look at the links. 👀',
         'You walked the whole site? Respect. 🫡',
@@ -328,7 +373,7 @@
         'Pick a page and let us go. 🚪',
       ],
       'footer-social': [
-        'Follow us on Instagram and TikTok too. We do not bite. 📸',
+        'Follow us on Instagram and TikTok too. We have nice photos. 📸',
         'Photos, clips, behind the scenes. See you there. 🎬',
         'Social media is the back door of the kingdom. 👀',
         'If you like it here, give us a follow. 💛',
@@ -342,7 +387,33 @@
         'That is all. Now come to Discord. 🎮',
       ],
     },
-    pat: ['Pat pat! ♡', 'Careful, advanced technique! ✨', 'Pat pat! Officially yours now. 💛'],
+    pat: [
+      'Pat pat! ♡ ...You make me blush. 🥰',
+      'Careful, you will mess up my hair! 😤 ...fine, continue.',
+      'Pat pat accepted. My loyalty is yours. ⚔️',
+      'Aww, pat pat! You are sweet. 🌸',
+      'One more pat and I declare you my Knight. ⚔️',
+      'Hmph! Fine, I admit it, I like it. 😌',
+      'You should know I do not let just anyone pat my head... you may. ✨',
+      'Pat pat! I can feel my happiness level rising. 💛',
+      'One more and I will tell you a secret of the kingdom. 🤫',
+      'Keep patting like that and I will be loyal to you all day. ⚔️',
+    ],
+    patMilestones: {
+      first: 'First pat pat! I will not forget it. 🌸',
+      10: '10 pat pats! You are officially my Knight. ⚔️💛',
+      25: '25! Keep going and I swear you eternal loyalty. ⚔️',
+      50: '50 pat pats. Fine, you are my favorite. Do not tell anyone. 🤫',
+      spam: 'Too many pat pats at once! I am dizzy. 😵',
+    },
+    idle: [
+      'Still here? I am glad. Stay as long as you like. 🍵',
+      'Stopped scrolling? Have a sip of tea and let us continue. 🍵',
+    ],
+    logo: [
+      'That is our kingdom. Beautiful, right? 🏰',
+      'You clicked the logo! You notice details. 👀',
+    ],
   };
 
   let currentLang = detectLanguage();
@@ -523,11 +594,17 @@
     }
 
     if ((state.counts.home || 1) > 1) {
+      // Revenire după mai mult de 7 zile: salut special, nu unul aleatoriu.
+      if (previousAt && Date.now() - previousAt > 7 * 24 * 60 * 60 * 1000) {
+        const line = pick(copy.returningLong, state.lastLine);
+        return { text: line, line };
+      }
       const line = pick(copy.returning, state.lastLine);
       return { text: line, line };
     }
 
-    return { text: `${greeting()} ${copy.firstVisit}`, line: copy.firstVisit };
+    const first = pick(copy.firstVisit, state.lastLine);
+    return { text: `${greeting()} ${first}`, line: first };
   }
 
   if (pageKey === 'home' && bubble) {
@@ -639,33 +716,61 @@
   // ---------- „pat pat” pe avatar ----------
   let lastPatAt = 0;
 
-  function spawnPatParticles() {
+  const PAT_SYMBOLS = ['♡', '✦', '★'];
+  const PAT_COLORS = ['#ff9ac1', '#ffd700', '#ffb3d1'];
+
+  function spawnPatParticles(count) {
     if (!avatarWrap || reduceMotion) return;
-    for (let i = 0; i < 7; i += 1) {
+    const total = count || 7;
+    for (let i = 0; i < total; i += 1) {
       const particle = document.createElement('span');
       particle.className = 'saber-pat-particle';
-      particle.textContent = i % 2 === 0 ? '♡' : '✦';
+      particle.textContent = PAT_SYMBOLS[i % PAT_SYMBOLS.length];
+      particle.style.color = PAT_COLORS[i % PAT_COLORS.length];
       particle.style.left = `${18 + Math.random() * 64}%`;
       particle.style.top = `${30 + Math.random() * 45}%`;
       particle.style.animationDelay = `${Math.random() * 0.15}s`;
+      // Deriva laterală și rotația diferă la fiecare particulă.
+      particle.style.setProperty('--dx', `${Math.round(-28 + Math.random() * 56)}px`);
+      particle.style.setProperty('--rot', `${Math.round(-45 + Math.random() * 90)}deg`);
       avatarWrap.appendChild(particle);
       window.setTimeout(() => particle.remove(), 1100);
     }
   }
 
+  let patStreak = 0;
+
   function pat() {
     const now = Date.now();
     if (now - lastPatAt < 900) return;
+    const gap = now - lastPatAt;
     lastPatAt = now;
+
+    // Serie rapidă: pat-uri la mai puțin de 2 secunde unul de altul.
+    patStreak = gap < 2000 ? patStreak + 1 : 1;
 
     avatarWrap.classList.add('is-patted');
     window.setTimeout(() => avatarWrap.classList.remove('is-patted'), 650);
 
-    spawnPatParticles();
     state.pats = (state.pats || 0) + 1;
     saveState(state);
 
-    const line = pick(copy.pat, state.lastLine);
+    const milestones = copy.patMilestones || {};
+    let line = '';
+    let particles = 7;
+    if (state.pats === 1 && milestones.first) {
+      line = milestones.first;
+      particles = 12;
+    } else if (milestones[state.pats]) {
+      line = milestones[state.pats];
+      particles = 14;
+    } else if (patStreak >= 4 && milestones.spam) {
+      line = milestones.spam;
+      patStreak = 0;
+    }
+    if (!line) line = pick(copy.pat, state.lastLine);
+
+    spawnPatParticles(particles);
     state.lastLine = line;
     saveState(state);
     showBubble(line, { duration: 2800 });
@@ -677,6 +782,49 @@
     avatarWrap.addEventListener('click', (event) => {
       event.preventDefault();
       pat();
+    });
+  }
+
+  // ---------- pauză lungă + click pe logo ----------
+  // După 30 de secunde fără nicio interacțiune, Saber întreabă dacă mai ești
+  // pe aici. O singură dată per încărcare de pagină, ca să nu devină agasant.
+  // Re-armarea e limitată la o dată la 5 secunde, ca mousemove-ul să nu
+  // creeze/curețe timerul la fiecare pixel.
+  let idleFired = false;
+  let idleTimer = null;
+  let idleLastArm = 0;
+  function armIdleTimer() {
+    if (idleFired) return;
+    const now = Date.now();
+    if (now - idleLastArm < 5000) return;
+    idleLastArm = now;
+    if (idleTimer) window.clearTimeout(idleTimer);
+    idleTimer = window.setTimeout(() => {
+      idleFired = true;
+      const line = pick(copy.idle, state.lastLine);
+      if (!line) return;
+      state.lastLine = line;
+      saveState(state);
+      showBubble(line);
+    }, 30000);
+  }
+  ['mousemove', 'keydown', 'scroll', 'click'].forEach((name) => {
+    window.addEventListener(name, armIdleTimer, { passive: true });
+  });
+  armIdleTimer();
+
+  // Click pe logo: pe prima pagină rămâne pe loc și Saber comentează; de pe
+  // celelalte pagini linkul navighează normal spre casă.
+  const logoLink = document.querySelector('.logo-link');
+  if (logoLink) {
+    logoLink.addEventListener('click', (event) => {
+      if (pageKey !== 'home') return;
+      event.preventDefault();
+      const line = pick(copy.logo, state.lastLine);
+      if (!line) return;
+      state.lastLine = line;
+      saveState(state);
+      showBubble(line);
     });
   }
 })();
