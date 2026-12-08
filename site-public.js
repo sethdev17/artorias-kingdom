@@ -17,16 +17,22 @@ const DEFAULT_SITE_URL = "https://artorias-kingdom.com";
 
 export const NOTICE = {
   // Schimbă versiunea când vrei ca anunțul să reapară pentru toată lumea.
-  version: "2026-12-02",
-  eyebrow: "Noutăți pe site",
-  title: "Saber a ajuns pe site!",
+  version: "2026-12-08",
+
+  eyebrow: "Update",
+  title: "Un nou look de sărbători",
+
+  // Fiecare linie devine un paragraf. Scri aici ce vrei.
   lines: [
-    "Da, așa este cum ai citit în titlu, numai că doar parțial. Pentru a putea interacționa cu ea tot va trebui să intri pe server daaar... Acum ea va arăta câteva dintre datele de pe server, pe site, pentru utilizatorii ce încă nu ni s-au alăturat.",
-    "Ea interacționează pasiv cu tine în funcție de cum te plimbi pe site. De asemenea acum are și ea propria sa pagină aici, dacă ești curios ce scrie acolo, te invităm să o citești!",
+    "Odată cu venirea sărbătorilor de iarnă am decis să ne împodobim și noi pentru prima dată site-ul cu o atmosferă de Crăciun. Nu-i mare lucru dar sperăm că vă place!",
+    "Sărbători fericite tuturor!",
   ],
+
   okLabel: "Am citit, mulțumesc",
-  linkLabel: "Vezi pagina lui Saber →",
-  linkHref: "/comenzi-saber",
+
+  // Opțional: lasă linkHref gol dacă nu vrei link secundar.
+  linkLabel: "",
+  linkHref: "",
 };
 
 export const BRAND_DESCRIPTION =
@@ -202,6 +208,141 @@ export function clearMaintenanceOverride() {
   return getMaintenance();
 }
 
+// ============================================================
+// TEMA SEZONIERĂ: normal / craciun / halloween
+// Se schimbă din mers, fără repornire și fără să atingi fișierele,
+// la fel ca mentenanța: POST /admin/theme cu cheia de administrare.
+// Imaginile fiecărei teme stau în images/:
+//   normal:    logo.png, welcome.gif, pc-bg-1.png, pc-bg-2.png, ph-bg-1.png, ph-bg-2.png
+//   craciun:   ak-craciun.png, welcome-craciun.gif, *-v2.png
+//   halloween: ak-halloween.png, welcome-halloween.gif, *-v3.png
+// ============================================================
+
+const THEME_FILE = path.join(__dirname, "data", "theme.json");
+const THEME_CACHE_MS = 1000;
+
+export const THEMES = ["normal", "craciun", "halloween"];
+
+const THEME_ASSETS = {
+  normal: {
+    logo: "/images/logo.png",
+    welcome: "/images/welcome.gif",
+    pcBg1: "/images/pc-bg-1.png",
+    pcBg2: "/images/pc-bg-2.png",
+    phBg1: "/images/ph-bg-1.png",
+    phBg2: "/images/ph-bg-2.png",
+  },
+  craciun: {
+    logo: "/images/ak-craciun.png",
+    welcome: "/images/welcome-craciun.gif",
+    pcBg1: "/images/pc-bg-1-v2.png",
+    pcBg2: "/images/pc-bg-2-v2.png",
+    phBg1: "/images/ph-bg-1-v2.png",
+    phBg2: "/images/ph-bg-2-v2.png",
+  },
+  halloween: {
+    logo: "/images/ak-halloween.png",
+    welcome: "/images/welcome-halloween.gif",
+    pcBg1: "/images/pc-bg-1-v3.png",
+    pcBg2: "/images/pc-bg-2-v3.png",
+    phBg1: "/images/ph-bg-1-v3.png",
+    phBg2: "/images/ph-bg-2-v3.png",
+  },
+};
+
+let themeCache = { at: 0, value: null };
+
+function normalizeTheme(value) {
+  const raw = String(value ?? "").trim().toLowerCase();
+  return THEMES.includes(raw) ? raw : "normal";
+}
+
+// Fișierul `data/theme.json` are prioritate față de .env. Citirea e ținută
+// în cache o secundă, ca să nu lovim discul la fiecare request.
+function readThemeOverride() {
+  const now = Date.now();
+  if (now - themeCache.at < THEME_CACHE_MS) {
+    return themeCache.value;
+  }
+
+  themeCache.at = now;
+
+  try {
+    const raw = fs.readFileSync(THEME_FILE, "utf8");
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      themeCache.value = null;
+      return null;
+    }
+
+    themeCache.value = normalizeTheme(data.theme ?? data.name);
+    return themeCache.value;
+  } catch {
+    themeCache.value = null;
+    return null;
+  }
+}
+
+/**
+ * Tema activă. Prioritate:
+ *   1. data/theme.json (schimbat din /admin/theme, fără restart)
+ *   2. SITE_THEME din .env ("normal", "craciun" sau "halloween")
+ *   3. "normal"
+ */
+export function getTheme() {
+  return readThemeOverride() || normalizeTheme(process.env.SITE_THEME);
+}
+
+/** Numele temei + căile imaginilor ei (cu /images/...). */
+export function getThemeAssets() {
+  const theme = getTheme();
+  return { name: theme, ...THEME_ASSETS[theme] };
+}
+
+/**
+ * CSS-ul cu fundalurile temei, pentru <style id="ak-theme-style">.
+ * La tema normală e gol — fundalurile din main.css sunt deja cele normale.
+ */
+export function getThemeCss() {
+  const assets = getThemeAssets();
+  if (assets.name === "normal") return "";
+  return [
+    `@media (min-width: 768px) { body.kingdom { background-image: url('${assets.pcBg1}'), url('${assets.pcBg2}'); } }`,
+    `@media (max-width: 767px) { body.kingdom::before { background-image: url('${assets.phBg1}'); } body.kingdom::after { background-image: url('${assets.phBg2}'); } }`,
+  ].join("\n");
+}
+
+/**
+ * Scrie tema în data/theme.json. Se aplică imediat, fără repornire.
+ */
+export function setThemeOverride(theme) {
+  const normalized = normalizeTheme(theme);
+  const payload = {
+    theme: normalized,
+    updatedAt: new Date().toISOString(),
+  };
+
+  fs.mkdirSync(path.dirname(THEME_FILE), { recursive: true });
+  fs.writeFileSync(THEME_FILE, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
+
+  themeCache = { at: 0, value: null };
+  return getTheme();
+}
+
+/**
+ * Șterge suprascrierea și revine la valoarea din .env (sau "normal").
+ */
+export function clearThemeOverride() {
+  try {
+    fs.unlinkSync(THEME_FILE);
+  } catch {
+    // Fișierul nu există — nimic de șters.
+  }
+
+  themeCache = { at: 0, value: null };
+  return getTheme();
+}
+
 export function getPublicSite() {
   return {
     name: "Artoria's Kingdom România",
@@ -239,6 +380,7 @@ export function getAiKnowledge() {
     })),
     sectiuni: SECTIONS,
     mentenanta: maintenance,
+    tema: getTheme(),
     noutati: {
       version: NOTICE.version,
       eyebrow: NOTICE.eyebrow,

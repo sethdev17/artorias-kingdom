@@ -1,5 +1,5 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/x-icon" href="/images/ak-craciun.png">
+<link rel="icon" type="image/x-icon" href="<%= theme.logo %>">
 
 
 
@@ -22,7 +22,14 @@
 <script src="/site-state.js" defer></script>
 <script src="/site-events.js" defer></script>
 <script src="/saber-bubble.js" defer></script>
+<!-- Tema activă a site-ului, pentru efectele animate din snow.js:
+     normal = fără buton, craciun = ninsoare/viscol, halloween = lilieci. -->
+<script>window.__AK_THEME = "<%= theme.name %>";</script>
+<script src="/snow.js" defer></script>
 <script src="/site-notice.js?v=<%= encodeURIComponent((typeof siteNotice !== 'undefined' && siteNotice && siteNotice.version) ? siteNotice.version : '1') %>" defer></script>
 
 <!-- CSS Global (main.css este baza pentru toate paginile) -->
 <link rel="stylesheet" href="/main.css">
+
+<!-- Fundalurile temei active (normal = gol, se folosesc cele din main.css) -->
+<style id="ak-theme-style"><%- themeCss %></style>

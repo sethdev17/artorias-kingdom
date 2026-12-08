@@ -6,22 +6,22 @@
 
 const NOTICE = {
   // Schimbă versiunea când vrei ca anunțul să reapară pentru toată lumea.
-  version: "2026-11-25-6",
+  version: "2026-12-08",
 
-  eyebrow: "Noutăți pe site",
-  title: "Mai multă transparență",
+  eyebrow: "Update",
+  title: "Un nou look de sărbători",
 
   // Fiecare linie devine un paragraf. Scri aici ce vrei.
   lines: [
-    "Interfața site-ului a fost finisată puțin și de asemenea am adăugat o nouă secțiune numită Reguli și confidențialitate pentru mai multă transparență față de voi și informații extra despre noi.",
-    "Totul e scris simplu, pentru a fi clar pentru toată lumea.",
+    "Odată cu venirea sărbătorilor de iarnă am decis să ne împodobim și noi pentru prima dată site-ul cu o atmosferă de Crăciun. Nu-i mare lucru dar sperăm că vă place!",
+    "Sărbători fericite tuturor!",
   ],
 
   okLabel: "Am citit, mulțumesc",
 
   // Opțional: lasă linkHref gol dacă nu vrei link secundar.
-  linkLabel: "Vezi ce s-a schimbat →",
-  linkHref: "/termeni",
+  linkLabel: "",
+  linkHref: "",
 };
 
 (function () {
