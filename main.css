@@ -2240,3 +2240,51 @@ body.site-notice-open {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* --- NINSOARE (snow.js) --- */
+/* Canvas-ul e doar un strat vizual: nu blochează clickurile. */
+#snow-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+}
+
+/* Butonul plutitor de ninsoare, dreapta-jos, pe toate paginile. */
+.snow-toggle {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 9999;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 215, 0, 0.55);
+  background: rgba(10, 10, 10, 0.72);
+  color: #fff;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.snow-toggle:hover,
+.snow-toggle:focus-visible {
+  transform: scale(1.08);
+  outline: none;
+  border-color: rgba(255, 215, 0, 0.9);
+}
+
+/* Când ninge, butonul se aprinde auriu. */
+.snow-toggle.is-on {
+  background: #ffd700;
+  color: #0a0a0a;
+}
+
+/* În viscol, butonul devine albastru deschis. */
+.snow-toggle.is-blizzard {
+  background: #7ec8f7;
+  color: #06283d;
+  border-color: rgba(126, 200, 247, 0.9);
+}

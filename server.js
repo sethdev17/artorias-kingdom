@@ -211,6 +211,7 @@ app.get(
   [
     "/main.css",
     "/logic.js",
+    "/snow.js",
     "/consent.js",
     "/site-notice.js",
     "/site-state.js",
