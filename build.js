@@ -129,6 +129,7 @@ const rootFiles = [
   "site-state.js",
   "site-events.js",
   "saber-bubble.js",
+  "snow.js",
   "terms-toc.js",
   "terms-notice.js",
   "main.css",
@@ -154,6 +155,14 @@ if (!homeHtml.includes("saber-widget")) {
 }
 if (!homeHtml.includes("/saber-bubble.js")) {
   console.warn("⚠️  index.html nu încarcă /saber-bubble.js.");
+}
+if (!homeHtml.includes("/snow.js")) {
+  console.warn("⚠️  index.html nu încarcă /snow.js.");
+}
+if (!fs.existsSync(path.join(OUT, "snow.js"))) {
+  console.warn(
+    "⚠️  dist/ nu conține snow.js — efectele (ninsoare/viscol/Halloween) nu vor merge pe site-ul static.",
+  );
 }
 if (!commandsHtml.includes("commands-grid")) {
   console.warn("⚠️  comenzi-saber.html nu conține lista de comenzi.");
