@@ -17,16 +17,22 @@ const DEFAULT_SITE_URL = "https://artorias-kingdom.com";
 
 export const NOTICE = {
   // Schimbă versiunea când vrei ca anunțul să reapară pentru toată lumea.
-  version: "2026-12-02",
-  eyebrow: "Noutăți pe site",
-  title: "Saber a ajuns pe site!",
+  version: "2026-12-08",
+
+  eyebrow: "Update",
+  title: "Un nou look de sărbători",
+
+  // Fiecare linie devine un paragraf. Scri aici ce vrei.
   lines: [
-    "Da, așa este cum ai citit în titlu, numai că doar parțial. Pentru a putea interacționa cu ea tot va trebui să intri pe server daaar... Acum ea va arăta câteva dintre datele de pe server, pe site, pentru utilizatorii ce încă nu ni s-au alăturat.",
-    "Ea interacționează pasiv cu tine în funcție de cum te plimbi pe site. De asemenea acum are și ea propria sa pagină aici, dacă ești curios ce scrie acolo, te invităm să o citești!",
+    "Odată cu venirea sărbătorilor de iarnă am decis să ne împodobim și noi pentru prima dată site-ul cu o atmosferă de Crăciun. Nu-i mare lucru dar sperăm că vă place!",
+    "Sărbători fericite tuturor!",
   ],
+
   okLabel: "Am citit, mulțumesc",
-  linkLabel: "Vezi pagina lui Saber →",
-  linkHref: "/comenzi-saber",
+
+  // Opțional: lasă linkHref gol dacă nu vrei link secundar.
+  linkLabel: "",
+  linkHref: "",
 };
 
 export const BRAND_DESCRIPTION =

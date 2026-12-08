@@ -1,14 +1,16 @@
 // ============================================================
-// NINSOARE + VISCOL — animație lină de fulgi, cu buton în 3 stări:
-// oprit -> ninsoare -> viscol -> oprit...
-// Butonul apare în dreapta-jos pe toate paginile. Alegerea se ține
-// minte în localStorage (ak_snow = "off" / "snow" / "blizzard").
+// EFECTE ANIMATE — buton plutitor în 4 stări, dreapta-jos:
+// oprit -> ninsoare -> viscol -> halloween -> oprit...
+// - ninsoare: fulgi liniștiți
+// - viscol: vânt în rafale, fulgi purtați lateral, dâre de vânt
+// - halloween: lilieci, ciori și ceață (fără ninsoare)
+// Alegerea se ține minte în localStorage (ak_snow = "off" / "snow" /
+// "blizzard" / "halloween").
 //
 // La prima vizită (fără alegere salvată) ninge implicit și apare
 // un mesaj deasupra butonului ("Oprește ninsoarea de aici").
 // Mesajul dispare la primul click pe buton și nu mai apare.
 // După aceea rămâne doar alegerea salvată a vizitatorului.
-// Implicit: ninge la prima vizită, oprit doar dacă așa a ales userul.
 // ============================================================
 
 (function () {
@@ -18,20 +20,26 @@
   var HINT_KEY = "ak_snow_hint_seen";
   var FLAKE_COUNT = 120;
   var STREAK_COUNT = 16;
+  var BAT_COUNT = 6;
+  var CROW_COUNT = 3;
+  var FOG_COUNT = 4;
 
-  var MODES = ["off", "snow", "blizzard"];
+  var MODES = ["off", "snow", "blizzard", "halloween"];
 
   var canvas = null;
   var ctx = null;
   var flakes = [];
   var streaks = [];
+  var bats = [];
+  var crows = [];
+  var fogs = [];
   var rafId = null;
   var lastTime = 0;
   var mode = "off";
   var button = null;
   var hint = null;
 
-  // null = fără alegere salvată (prima vizită); altfel "off"/"snow"/"blizzard".
+  // null = fără alegere salvată (prima vizită); altfel un mod din MODES.
   function loadPreference() {
     try {
       var saved = window.localStorage.getItem(STORAGE_KEY);
@@ -94,6 +102,44 @@
     };
   }
 
+  function makeBat(width, height) {
+    return {
+      x: random(0, width),
+      y: random(40, height * 0.45),
+      size: random(14, 26), // anvergura aripilor, în pixeli
+      speed: random(45, 115),
+      dir: Math.random() < 0.5 ? 1 : -1,
+      phase: random(0, Math.PI * 2),
+      flapSpeed: random(6, 10),
+      bobAmp: random(8, 22),
+      opacity: random(0.7, 0.95),
+    };
+  }
+
+  function makeCrow(width, height) {
+    return {
+      x: random(0, width),
+      y: random(60, height * 0.4),
+      size: random(16, 26),
+      speed: random(60, 130),
+      dir: Math.random() < 0.5 ? 1 : -1,
+      phase: random(0, Math.PI * 2),
+      flapSpeed: random(4, 7),
+      opacity: random(0.75, 0.95),
+    };
+  }
+
+  function makeFog(width, height) {
+    return {
+      x: random(0, width),
+      y: height * random(0.72, 0.96),
+      rx: random(180, 340),
+      ry: random(36, 70),
+      speed: random(6, 16), // ceața se târăște încet
+      opacity: random(0.05, 0.09),
+    };
+  }
+
   // Vântul, în pixeli pe secundă, de la stânga la dreapta.
   // Variază în rafale, ca să nu bată mecanic, uniform.
   function windAt(timeSec) {
@@ -145,6 +191,99 @@
     }
   }
 
+  function drawBat(bat, timeSec) {
+    var s = bat.size;
+    var flap = Math.sin(timeSec * bat.flapSpeed + bat.phase) * s * 0.38;
+    var y = bat.y + Math.sin(timeSec * 1.4 + bat.phase) * bat.bobAmp;
+    ctx.save();
+    ctx.translate(bat.x, y);
+    ctx.scale(bat.dir, 1);
+    ctx.fillStyle = "rgba(24, 12, 32, " + bat.opacity + ")";
+    // Silueta: corp + două aripi care bat.
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-s * 0.45, -s * 0.5 - flap, -s, -flap * 0.5);
+    ctx.quadraticCurveTo(-s * 0.6, -s * 0.05, -s * 0.38, s * 0.16);
+    ctx.quadraticCurveTo(-s * 0.18, s * 0.02, 0, s * 0.2);
+    ctx.quadraticCurveTo(s * 0.18, s * 0.02, s * 0.38, s * 0.16);
+    ctx.quadraticCurveTo(s * 0.6, -s * 0.05, s, -flap * 0.5);
+    ctx.quadraticCurveTo(s * 0.45, -s * 0.5 - flap, 0, 0);
+    ctx.fill();
+    // Urechiușe.
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.14, -s * 0.1);
+    ctx.lineTo(-s * 0.2, -s * 0.32);
+    ctx.lineTo(-s * 0.05, -s * 0.14);
+    ctx.moveTo(s * 0.14, -s * 0.1);
+    ctx.lineTo(s * 0.2, -s * 0.32);
+    ctx.lineTo(s * 0.05, -s * 0.14);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCrow(crow, timeSec) {
+    var s = crow.size;
+    var flap = Math.sin(timeSec * crow.flapSpeed + crow.phase) * s * 0.3;
+    var y = crow.y + Math.sin(timeSec * 0.9 + crow.phase) * 6;
+    ctx.save();
+    ctx.translate(crow.x, y);
+    ctx.scale(crow.dir, 1);
+    ctx.fillStyle = "rgba(12, 12, 14, " + crow.opacity + ")";
+    // Aripa care bate.
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.1, -s * 0.05);
+    ctx.quadraticCurveTo(-s * 0.3, -s * 0.5 - flap, -s * 0.55, -s * 0.2 - flap * 0.5);
+    ctx.quadraticCurveTo(-s * 0.3, -s * 0.02, -s * 0.05, s * 0.08);
+    ctx.closePath();
+    ctx.fill();
+    // Corp.
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s * 0.55, s * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Coadă.
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.45, -s * 0.05);
+    ctx.lineTo(-s * 0.85, s * 0.12);
+    ctx.lineTo(-s * 0.45, s * 0.14);
+    ctx.closePath();
+    ctx.fill();
+    // Cap + cioc.
+    ctx.beginPath();
+    ctx.arc(s * 0.48, -s * 0.14, s * 0.17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(s * 0.6, -s * 0.18);
+    ctx.lineTo(s * 0.86, -s * 0.1);
+    ctx.lineTo(s * 0.6, -s * 0.06);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawFog(fog) {
+    ctx.save();
+    ctx.translate(fog.x, fog.y);
+    ctx.scale(1, fog.ry / fog.rx);
+    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, fog.rx);
+    g.addColorStop(0, "rgba(200, 200, 215, " + fog.opacity + ")");
+    g.addColorStop(1, "rgba(200, 200, 215, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, fog.rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function wrapFlyer(f, width) {
+    if (f.dir === 1 && f.x > width + 50) {
+      f.x = -50;
+      f.y = random(40, window.innerHeight * 0.45);
+    } else if (f.dir === -1 && f.x < -50) {
+      f.x = width + 50;
+      f.y = random(40, window.innerHeight * 0.45);
+    }
+  }
+
   function tick(nowMs) {
     if (mode === "off") return;
     var dt = Math.min((nowMs - lastTime) / 1000, 0.05); // maxim 50ms per cadru
@@ -152,19 +291,45 @@
     var timeSec = nowMs / 1000;
     var width = window.innerWidth;
     var height = window.innerHeight;
+
+    ctx.clearRect(0, 0, width, height);
+
+    if (mode === "halloween") {
+      var i;
+      for (i = 0; i < fogs.length; i++) {
+        var fog = fogs[i];
+        fog.x += fog.speed * dt;
+        if (fog.x - fog.rx > width) fog.x = -fog.rx;
+        drawFog(fog);
+      }
+      for (i = 0; i < bats.length; i++) {
+        var bat = bats[i];
+        bat.x += bat.speed * bat.dir * dt;
+        wrapFlyer(bat, width);
+        drawBat(bat, timeSec);
+      }
+      for (i = 0; i < crows.length; i++) {
+        var crow = crows[i];
+        crow.x += crow.speed * crow.dir * dt;
+        wrapFlyer(crow, width);
+        drawCrow(crow, timeSec);
+      }
+      rafId = window.requestAnimationFrame(tick);
+      return;
+    }
+
     var blizzard = mode === "blizzard";
     // În ninsoare, vântul abia se simte; în viscol bate tare, în rafale.
     var wind = blizzard ? windAt(timeSec) : windAt(timeSec) * 0.12;
 
-    ctx.clearRect(0, 0, width, height);
     if (blizzard) drawStreaks(dt, timeSec, wind);
-    for (var i = 0; i < flakes.length; i++) {
-      var flake = flakes[i];
+    for (var j = 0; j < flakes.length; j++) {
+      var flake = flakes[j];
       flake.y += flake.speed * (blizzard ? 1.35 : 1) * dt;
       flake.x += wind * flake.windFactor * dt;
       if (flake.y - flake.radius > height) {
-        flakes[i] = makeFlake(width, height, false);
-        flake = flakes[i];
+        flakes[j] = makeFlake(width, height, false);
+        flake = flakes[j];
       }
       if (flake.x - flake.radius > width) flake.x = -flake.radius;
       if (flake.x + flake.radius < 0) flake.x = width + flake.radius;
@@ -181,13 +346,28 @@
       return;
     }
     resize();
-    flakes = [];
-    for (var i = 0; i < FLAKE_COUNT; i++) {
-      flakes.push(makeFlake(window.innerWidth, window.innerHeight, true));
-    }
-    streaks = [];
-    for (var j = 0; j < STREAK_COUNT; j++) {
-      streaks.push(makeStreak(window.innerWidth, window.innerHeight));
+    if (mode === "halloween") {
+      bats = [];
+      for (var i = 0; i < BAT_COUNT; i++) {
+        bats.push(makeBat(window.innerWidth, window.innerHeight));
+      }
+      crows = [];
+      for (var j = 0; j < CROW_COUNT; j++) {
+        crows.push(makeCrow(window.innerWidth, window.innerHeight));
+      }
+      fogs = [];
+      for (var k = 0; k < FOG_COUNT; k++) {
+        fogs.push(makeFog(window.innerWidth, window.innerHeight));
+      }
+    } else {
+      flakes = [];
+      for (var f = 0; f < FLAKE_COUNT; f++) {
+        flakes.push(makeFlake(window.innerWidth, window.innerHeight, true));
+      }
+      streaks = [];
+      for (var s = 0; s < STREAK_COUNT; s++) {
+        streaks.push(makeStreak(window.innerWidth, window.innerHeight));
+      }
     }
     lastTime = performance.now();
     if (rafId !== null) window.cancelAnimationFrame(rafId);
@@ -205,8 +385,8 @@
     updateButton();
   }
 
-  // Un click trece la starea următoare: oprit -> ninsoare -> viscol -> oprit.
-  // La primul click dispare și mesajul, dacă era vizibil.
+  // Un click trece la starea următoare: oprit -> ninsoare -> viscol ->
+  // halloween -> oprit. La primul click dispare și mesajul, dacă era vizibil.
   function nextMode() {
     hideHint();
     var idx = MODES.indexOf(mode);
@@ -221,7 +401,8 @@
     var labels = {
       off: { icon: "&#10052;", title: "Pornește ninsoarea", label: "Pornește ninsoarea" },
       snow: { icon: "&#10052;", title: "Treci la viscol", label: "Ninsoare pornită. Apasă pentru viscol." },
-      blizzard: { icon: "&#128168;", title: "Oprește viscolul", label: "Viscol pornit. Apasă pentru a opri." },
+      blizzard: { icon: "&#128168;", title: "Treci la efectul de Halloween", label: "Viscol pornit. Apasă pentru efectul de Halloween." },
+      halloween: { icon: "&#129415;", title: "Oprește efectul de Halloween", label: "Efect Halloween pornit. Apasă pentru a opri." },
     };
     var info = labels[mode];
     button.innerHTML = info.icon;
@@ -230,6 +411,7 @@
     button.setAttribute("aria-pressed", mode === "off" ? "false" : "true");
     button.classList.toggle("is-on", mode === "snow");
     button.classList.toggle("is-blizzard", mode === "blizzard");
+    button.classList.toggle("is-halloween", mode === "halloween");
   }
 
   function buildButton() {

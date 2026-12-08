@@ -2334,3 +2334,10 @@ body.site-notice-open {
     transition: none;
   }
 }
+
+/* La Halloween, butonul devine mov cu margine portocalie. */
+.snow-toggle.is-halloween {
+  background: #6d28d9;
+  color: #ffedd5;
+  border-color: rgba(249, 115, 22, 0.9);
+}
