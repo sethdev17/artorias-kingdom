@@ -1,31 +1,53 @@
 // ============================================================
-// EFECTE ANIMATE — buton plutitor în 4 stări, dreapta-jos:
-// oprit -> ninsoare -> viscol -> halloween -> oprit...
-// - ninsoare: fulgi liniștiți
-// - viscol: vânt în rafale, fulgi purtați lateral, dâre de vânt
-// - halloween: lilieci, ciori și ceață (fără ninsoare)
-// Alegerea se ține minte în localStorage (ak_snow = "off" / "snow" /
-// "blizzard" / "halloween").
+// EFECTE ANIMATE — buton plutitor, dreapta-jos.
+// Ce efecte există depinde de tema activă a site-ului
+// (window.__AK_THEME, pusă de server în head; tema se schimbă
+// prin curl, iar pe site-ul static ajunge din mers prin
+// evenimentul "ak:theme-changed", trimis de site-state.js):
+// - normal:    niciun buton, niciun efect
+// - craciun:   oprit -> ninsoare -> viscol -> oprit
+// - halloween: oprit -> halloween (lilieci, ciori, ceață) -> oprit
 //
-// La prima vizită (fără alegere salvată) ninge implicit și apare
-// un mesaj deasupra butonului ("Oprește ninsoarea de aici").
-// Mesajul dispare la primul click pe buton și nu mai apare.
-// După aceea rămâne doar alegerea salvată a vizitatorului.
+// Alegerea se ține minte în localStorage (ak_snow = "off" / "snow" /
+// "blizzard" / "halloween"), dar o alegere salvată pentru o temă
+// nu se aplică altei teme.
+//
+// La prima vizită pe o temă (fără alegere salvată) pornește implicit
+// efectul temei și apare un mesaj deasupra butonului. Mesajul dispare
+// la primul click pe buton și nu mai apare pentru tema respectivă.
 // ============================================================
 
 (function () {
   "use strict";
 
   var STORAGE_KEY = "ak_snow";
-  var HINT_KEY = "ak_snow_hint_seen";
+  var HINT_KEY_PREFIX = "ak_snow_hint_seen_";
   var FLAKE_COUNT = 120;
   var STREAK_COUNT = 16;
   var BAT_COUNT = 6;
   var CROW_COUNT = 3;
   var FOG_COUNT = 4;
 
-  var MODES = ["off", "snow", "blizzard", "halloween"];
+  // Ce stări are butonul pe fiecare temă. Ordinea = ordinea ciclării.
+  var THEME_MODES = {
+    normal: [],
+    craciun: ["off", "snow", "blizzard"],
+    halloween: ["off", "halloween"],
+  };
 
+  // Ce pornește implicit la prima vizită pe fiecare temă.
+  var THEME_DEFAULT = {
+    craciun: "snow",
+    halloween: "halloween",
+  };
+
+  // Mesajul de deasupra butonului, la prima vizită pe fiecare temă.
+  var THEME_HINT = {
+    craciun: "Oprește ninsoarea de aici ❄",
+    halloween: "Oprește efectul de Halloween de aici 🦇",
+  };
+
+  var currentTheme = "normal";
   var canvas = null;
   var ctx = null;
   var flakes = [];
@@ -39,11 +61,22 @@
   var button = null;
   var hint = null;
 
-  // null = fără alegere salvată (prima vizită); altfel un mod din MODES.
+  function themeModes(theme) {
+    return THEME_MODES[theme] || [];
+  }
+
+  function prefersReducedMotion() {
+    return (
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  // Alegerea salvată, dar numai dacă e valabilă pentru tema curentă.
   function loadPreference() {
     try {
       var saved = window.localStorage.getItem(STORAGE_KEY);
-      return MODES.indexOf(saved) !== -1 ? saved : null;
+      return themeModes(currentTheme).indexOf(saved) !== -1 ? saved : null;
     } catch (err) {
       return null;
     }
@@ -57,17 +90,18 @@
     }
   }
 
-  function hintSeen() {
+  // Mesajul se arată o singură dată per temă.
+  function hintSeen(theme) {
     try {
-      return window.localStorage.getItem(HINT_KEY) === "1";
+      return window.localStorage.getItem(HINT_KEY_PREFIX + theme) === "1";
     } catch (err) {
       return false;
     }
   }
 
-  function markHintSeen() {
+  function markHintSeen(theme) {
     try {
-      window.localStorage.setItem(HINT_KEY, "1");
+      window.localStorage.setItem(HINT_KEY_PREFIX + theme, "1");
     } catch (err) {
       // ignorăm — mesajul doar nu se mai ascunde permanent
     }
@@ -147,6 +181,7 @@
   }
 
   function resize() {
+    if (!canvas || !ctx) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.floor(window.innerWidth * dpr);
     canvas.height = Math.floor(window.innerHeight * dpr);
@@ -385,12 +420,13 @@
     updateButton();
   }
 
-  // Un click trece la starea următoare: oprit -> ninsoare -> viscol ->
-  // halloween -> oprit. La primul click dispare și mesajul, dacă era vizibil.
+  // Un click trece la starea următoare a temei curente.
+  // La primul click dispare și mesajul, dacă era vizibil.
   function nextMode() {
     hideHint();
-    var idx = MODES.indexOf(mode);
-    var next = MODES[(idx + 1) % MODES.length];
+    var modes = themeModes(currentTheme);
+    var idx = modes.indexOf(mode);
+    var next = modes[(idx + 1) % modes.length];
     savePreference(next);
     if (next === "off") stop();
     else start(next);
@@ -399,9 +435,12 @@
   function updateButton() {
     if (!button) return;
     var labels = {
-      off: { icon: "&#10052;", title: "Pornește ninsoarea", label: "Pornește ninsoarea" },
+      off:
+        currentTheme === "halloween"
+          ? { icon: "&#129415;", title: "Pornește efectul de Halloween", label: "Pornește efectul de Halloween" }
+          : { icon: "&#10052;", title: "Pornește ninsoarea", label: "Pornește ninsoarea" },
       snow: { icon: "&#10052;", title: "Treci la viscol", label: "Ninsoare pornită. Apasă pentru viscol." },
-      blizzard: { icon: "&#128168;", title: "Treci la efectul de Halloween", label: "Viscol pornit. Apasă pentru efectul de Halloween." },
+      blizzard: { icon: "&#128168;", title: "Oprește viscolul", label: "Viscol pornit. Apasă pentru a opri." },
       halloween: { icon: "&#129415;", title: "Oprește efectul de Halloween", label: "Efect Halloween pornit. Apasă pentru a opri." },
     };
     var info = labels[mode];
@@ -427,12 +466,26 @@
     updateButton();
   }
 
+  function removeButton() {
+    if (button) {
+      button.remove();
+      button = null;
+    }
+  }
+
   function buildHint() {
     hint = document.createElement("div");
     hint.id = "snow-hint";
     hint.setAttribute("aria-hidden", "true");
-    hint.textContent = "Oprește ninsoarea de aici ❄";
+    hint.textContent = THEME_HINT[currentTheme] || "";
     document.body.appendChild(hint);
+  }
+
+  function removeHint() {
+    if (hint) {
+      hint.remove();
+      hint = null;
+    }
   }
 
   function showHint() {
@@ -442,7 +495,7 @@
   function hideHint() {
     if (!hint) return;
     hint.classList.remove("is-visible");
-    markHintSeen();
+    markHintSeen(currentTheme);
   }
 
   function buildCanvas() {
@@ -453,11 +506,56 @@
     ctx = canvas.getContext("2d");
   }
 
-  function init() {
-    buildCanvas();
-    buildButton();
-    buildHint();
+  function removeCanvas() {
+    if (canvas) {
+      canvas.remove();
+      canvas = null;
+      ctx = null;
+    }
+  }
 
+  // (Re)configurează totul pentru o temă: la încărcarea paginii și
+  // ori de câte ori tema se schimbă din mers (ak:theme-changed).
+  function configure(theme) {
+    currentTheme = theme;
+    var modes = themeModes(theme);
+
+    // Tema normală: niciun buton, niciun efect.
+    if (modes.length === 0) {
+      stop();
+      removeButton();
+      removeHint();
+      removeCanvas();
+      return;
+    }
+
+    if (!canvas) buildCanvas();
+    if (!button) buildButton();
+    if (!hint) buildHint();
+    hint.textContent = THEME_HINT[theme] || "";
+
+    // Dacă vizitatorul are deja o alegere salvată valabilă pentru tema
+    // asta, o respectăm. Altfel, la prima vizită pe temă pornește
+    // implicit efectul temei și apare mesajul. Nu pornim nimic singuri
+    // dacă vizitatorul preferă mișcare redusă.
+    var saved = loadPreference();
+    if (saved !== null) {
+      if (saved === "off") stop();
+      else if (!prefersReducedMotion()) start(saved);
+      else {
+        mode = "off";
+        updateButton();
+      }
+    } else if (!prefersReducedMotion()) {
+      start(THEME_DEFAULT[theme]);
+      if (!hintSeen(theme)) showHint();
+    } else {
+      mode = "off";
+      updateButton();
+    }
+  }
+
+  function init() {
     window.addEventListener("resize", function () {
       if (mode !== "off") resize();
     });
@@ -476,20 +574,15 @@
       }
     });
 
-    // Dacă vizitatorul are deja o alegere salvată, o respectăm.
-    // La prima vizită (fără alegere salvată) ninge implicit și apare
-    // mesajul deasupra butonului. Nu pornim nimic singuri dacă vizitatorul
-    // preferă mișcare redusă.
-    var prefersReducedMotion =
-      window.matchMedia &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var saved = loadPreference();
-    if (saved !== null) {
-      if (!prefersReducedMotion) start(saved);
-    } else if (!prefersReducedMotion) {
-      start("snow");
-      if (!hintSeen()) showHint();
-    }
+    // Tema se poate schimba din mers (site-ul static o ia din
+    // /api/site-state); reconfigurăm butonul și efectele.
+    window.addEventListener("ak:theme-changed", function (e) {
+      var next =
+        (e && e.detail && e.detail.theme) || window.__AK_THEME || "normal";
+      configure(next);
+    });
+
+    configure(window.__AK_THEME || "normal");
   }
 
   if (document.readyState === "loading") {

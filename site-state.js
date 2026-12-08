@@ -18,6 +18,11 @@
 
   var API_BASE = isBackendOrigin ? "" : "https://artorias-kingdom.onrender.com";
 
+  // Tema aplicată ultima dată (din pagină, la încărcare). Când tema live
+  // diferă, anunțăm snow.js prin "ak:theme-changed" ca să-și schimbe
+  // butonul și efectele fără reîncărcare.
+  var lastTheme = typeof window !== "undefined" ? window.__AK_THEME || null : null;
+
   function readStorage(key) {
     try {
       return localStorage.getItem(key) || "";
@@ -439,6 +444,10 @@
     var assets = data.themeAssets;
     if (!assets) return;
 
+    var theme = data.theme || assets.name || "normal";
+    var changed = theme !== lastTheme;
+    lastTheme = theme;
+
     var style = document.getElementById("ak-theme-style");
     if (style && typeof data.themeCss === "string") {
       style.textContent = data.themeCss;
@@ -466,6 +475,15 @@
 
     var fav = document.querySelector('link[rel="icon"]');
     if (fav) fav.setAttribute("href", assets.logo);
+
+    // Tema s-a schimbat din mers (prin curl): butonul de efecte trebuie
+    // să se adapteze fără reîncărcare (ex: normal -> halloween).
+    if (changed) {
+      window.__AK_THEME = theme;
+      window.dispatchEvent(
+        new CustomEvent("ak:theme-changed", { detail: { theme: theme } }),
+      );
+    }
   }
 
   async function syncSiteState() {
