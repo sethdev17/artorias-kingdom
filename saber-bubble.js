@@ -62,7 +62,7 @@
 
   // ---------- stare locală ----------
   function loadState() {
-    const fallback = { counts: {}, lastPage: '', lastAt: 0, lastLine: '', pats: 0 };
+    const fallback = { counts: {}, lastPage: '', lastAt: 0, lastLine: '', pats: 0, lastMaintenance: '' };
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return fallback;
@@ -73,6 +73,7 @@
         lastAt: Number(parsed.lastAt) || 0,
         lastLine: typeof parsed.lastLine === 'string' ? parsed.lastLine : '',
         pats: Number(parsed.pats) || 0,
+        lastMaintenance: typeof parsed.lastMaintenance === 'string' ? parsed.lastMaintenance : '',
       };
     } catch {
       return fallback;
@@ -96,13 +97,6 @@
     if (path.startsWith('/termeni')) return 'rules';
     if (path.startsWith('/comenzi-saber')) return 'commands';
     return 'other';
-  }
-
-  function pageLabel(key) {
-    if (key === 'contact') return 'Contact';
-    if (key === 'rules') return currentLang === 'en' ? 'Rules' : 'Reguli';
-    if (key === 'commands') return currentLang === 'en' ? 'Commands' : 'Comenzi';
-    return '';
   }
 
   // ---------- texte ----------
@@ -261,6 +255,39 @@
       'Ăsta-i regatul nostru. Frumos, nu? 🏰',
       'Ai dat click pe logo! Ești atent la detalii. 👀',
     ],
+    themeLines: {
+      craciun: [
+        'Uite, s-a făcut Crăciun și pe site! 🎄',
+        'Ninge și pe site acum, nu doar afară! ❄️',
+        'Ho ho ho! M-am îmbrăcat de sărbătoare. 🎅',
+        'Crăciun în regat! Eu zic să ningă toată ziua. ❄️',
+      ],
+      halloween: [
+        'Brrr, s-a făcut Halloween! Liliecii sunt prietenii mei. 🦇',
+        'Am schimbat decorul... ți-e frică? 🎃',
+        'Boo! Regatul s-a îmbrăcat de Halloween. 👻',
+      ],
+      normal: [
+        'Înapoi la normal. Curat și simplu, ca mine. ✨',
+        'Am dat jos decorațiile. Regatul revine la normal. 🏰',
+        'Gata cu sărbătorile, ne întoarcem la treabă. ⚔️',
+      ],
+    },
+    maintenance: {
+      active: [
+        'Mentenanță pe site! 🛠️ Stai liniștit, eu păzesc regatul cât se lucrează.',
+        'Se lucrează la site chiar acum. Eu rămân aici cu tine. 🛠️',
+      ],
+      hard: [
+        'Mentenanță totală! Regatul e în reparații, dar eu sunt aici. 🛠️',
+        'Site-ul e în mentenanță totală. Eu țin fortul. 🛡️',
+      ],
+      withMessage: 'Mentenanță: „{msg}” — nu-ți face griji, revine totul la normal. 🛠️',
+      back: [
+        'Gata mentenanța! Regatul e din nou al nostru. 🎉',
+        'S-a terminat mentenanța. Am supraviețuit! 😄',
+      ],
+    },
   };
 
   const EN = {
@@ -414,6 +441,39 @@
       'That is our kingdom. Beautiful, right? 🏰',
       'You clicked the logo! You notice details. 👀',
     ],
+    themeLines: {
+      craciun: [
+        'Look, it is Christmas on the site too! 🎄',
+        'It is snowing on the site now, not just outside! ❄️',
+        'Ho ho ho! I dressed up for the holidays. 🎅',
+        'Christmas in the kingdom! I say let it snow all day. ❄️',
+      ],
+      halloween: [
+        'Brrr, it is Halloween! Bats are my friends. 🦇',
+        'We changed the decor... are you scared? 🎃',
+        'Boo! The kingdom dressed up for Halloween. 👻',
+      ],
+      normal: [
+        'Back to normal. Clean and simple, like me. ✨',
+        'We took the decorations down. The kingdom is back to normal. 🏰',
+        'Holidays over, back to work. ⚔️',
+      ],
+    },
+    maintenance: {
+      active: [
+        'Maintenance on the site! 🛠️ Do not worry, I guard the kingdom while they work.',
+        'They are working on the site right now. I am staying here with you. 🛠️',
+      ],
+      hard: [
+        'Full maintenance! The kingdom is under repair, but I am here. 🛠️',
+        'The site is in full maintenance. I am holding the fort. 🛡️',
+      ],
+      withMessage: 'Maintenance: “{msg}” — do not worry, everything will be back to normal. 🛠️',
+      back: [
+        'Maintenance is over! The kingdom is ours again. 🎉',
+        'Maintenance finished. We survived! 😄',
+      ],
+    },
   };
 
   let currentLang = detectLanguage();
@@ -470,6 +530,13 @@
 
   function greeting() {
     return pick(copy.greetings[timeBucket()]);
+  }
+
+  function currentThemeName() {
+    const raw = String(
+      (typeof window !== 'undefined' && window.__AK_THEME) || 'normal',
+    ).toLowerCase();
+    return raw === 'craciun' || raw === 'halloween' ? raw : 'normal';
   }
 
   // ---------- bulă ----------
@@ -583,14 +650,18 @@
       Array.isArray(copy.context[previousPage]);
 
     if (isReturningFromContext) {
-      const label = pageLabel(previousPage);
+      // Doar mesajul contextual, fără salutul generic lipit de el: două
+      // texte diferite în aceeași bulă arătau greșit.
       const line = pick(copy.context[previousPage], state.lastLine);
-      // Alternăm între „Bună seara! ...” și mesajul contextual.
-      const useGreeting = Math.random() < 0.5;
-      return {
-        text: useGreeting && label ? `${greeting()} ${line}` : line,
-        line,
-      };
+      return { text: line, line };
+    }
+
+    // Când tema e de sezon, Saber mai spune din când în când câte o replică
+    // în ton cu ea (Crăciun / Halloween), nu doar la schimbarea temei.
+    const themeName = currentThemeName();
+    if (themeName !== 'normal' && Math.random() < 0.35) {
+      const line = pick((copy.themeLines || {})[themeName], state.lastLine);
+      if (line) return { text: line, line };
     }
 
     if ((state.counts.home || 1) > 1) {
@@ -827,4 +898,102 @@
       showBubble(line);
     });
   }
+
+  // ---------- mentenanță + schimbarea temei ----------
+  function maintenanceKey(maintenance) {
+    if (!maintenance || !maintenance.enabled) return '0';
+    return `1:${Number(maintenance.level) || 0}:${String(maintenance.message || '').trim()}`;
+  }
+
+  function shortMaintenanceMessage(message) {
+    const raw = String(message || '').replace(/\s+/g, ' ').trim();
+    if (!raw) return '';
+    return raw.length > 80 ? `${raw.slice(0, 80).trim()}…` : raw;
+  }
+
+  function maintenanceLine(maintenance, hardActive) {
+    const lines = copy.maintenance || {};
+    if (hardActive && Array.isArray(lines.hard) && lines.hard.length) {
+      return pick(lines.hard, state.lastLine);
+    }
+    const msg = shortMaintenanceMessage(maintenance && maintenance.message);
+    if (msg && typeof lines.withMessage === 'string' && Math.random() < 0.5) {
+      return lines.withMessage.replace('{msg}', msg);
+    }
+    return pick(lines.active, state.lastLine);
+  }
+
+  // Comentează o singură dată per stare de mentenanță: când apare, când se
+  // schimbă mesajul, și când se termină. Cheia stă în localStorage, ca să nu
+  // repete aceeași replică la fiecare încărcare de pagină.
+  function handleMaintenance(maintenance, hardActive) {
+    const key = maintenanceKey(maintenance);
+    if (key === state.lastMaintenance) return;
+    const wasActive = Boolean(state.lastMaintenance && state.lastMaintenance !== '0');
+    state.lastMaintenance = key;
+    saveState(state);
+    if (key === '0') {
+      if (!wasActive) return;
+      const line = pick((copy.maintenance || {}).back, state.lastLine);
+      if (!line) return;
+      state.lastLine = line;
+      saveState(state);
+      showBubble(line);
+      return;
+    }
+    const line = maintenanceLine(maintenance, hardActive);
+    if (!line) return;
+    state.lastLine = line;
+    saveState(state);
+    showBubble(line);
+  }
+
+  // Pe site-ul static, starea vine de la /api/site-state (o dată la încărcare).
+  window.addEventListener('ak:site-state-ready', (event) => {
+    const data = (event && event.detail) || {};
+    // Mentenanța bate tema: dacă ambele se schimbă odată, replica de
+    // mentenanță (mai târzie) rămâne pe ecran.
+    window.setTimeout(() => handleMaintenance(data.maintenance, data.hardActive), 3200);
+  });
+
+  // Pe Express (Render / local), mentenanța e randată deja în pagină: o citim
+  // din banner/overlay. Pe static, lipsa bannerului la 1,5 s nu înseamnă că
+  // nu e mentenanță (fetch-ul poate întârzia), așa că acolo așteptăm
+  // evenimentul de mai sus și nu tragem concluzii pripite.
+  const host = window.location.hostname;
+  const isBackendOrigin =
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    /\.onrender\.com$/i.test(host);
+  function checkDomMaintenance() {
+    if (document.querySelector('#maintenance-overlay')) {
+      handleMaintenance({ enabled: true, level: 2, message: '' }, true);
+      return;
+    }
+    const banner = document.querySelector('.maintenance-banner__static');
+    if (banner) {
+      const text = (banner.textContent || '')
+        .replace(/^\s*🛠️\s*/, '')
+        .replace(/^mentenan[țt]ă(\s+totală)?\s*[—–:-]\s*/i, '')
+        .trim();
+      handleMaintenance({ enabled: true, level: 1, message: text }, false);
+    } else if (isBackendOrigin) {
+      handleMaintenance({ enabled: false }, false);
+    }
+  }
+  window.setTimeout(checkDomMaintenance, 1500);
+
+  // Când tema live se schimbă (pe static, după fetch), Saber comentează.
+  window.addEventListener('ak:theme-changed', (event) => {
+    const theme = String((event && event.detail && event.detail.theme) || '').toLowerCase();
+    const lines = (copy.themeLines || {})[theme];
+    if (!Array.isArray(lines) || !lines.length) return;
+    window.setTimeout(() => {
+      const line = pick(lines, state.lastLine);
+      if (!line) return;
+      state.lastLine = line;
+      saveState(state);
+      showBubble(line);
+    }, 1800);
+  });
 })();
