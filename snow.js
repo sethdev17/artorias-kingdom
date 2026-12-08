@@ -3,13 +3,19 @@
 // oprit -> ninsoare -> viscol -> oprit...
 // Butonul apare în dreapta-jos pe toate paginile. Alegerea se ține
 // minte în localStorage (ak_snow = "off" / "snow" / "blizzard").
-// Implicit: oprită.
+//
+// La prima vizită (fără alegere salvată) ninge implicit și apare
+// un mesaj deasupra butonului ("Oprește ninsoarea de aici").
+// Mesajul dispare la primul click pe buton și nu mai apare.
+// După aceea rămâne doar alegerea salvată a vizitatorului.
+// Implicit: ninge la prima vizită, oprit doar dacă așa a ales userul.
 // ============================================================
 
 (function () {
   "use strict";
 
   var STORAGE_KEY = "ak_snow";
+  var HINT_KEY = "ak_snow_hint_seen";
   var FLAKE_COUNT = 120;
   var STREAK_COUNT = 16;
 
@@ -23,13 +29,15 @@
   var lastTime = 0;
   var mode = "off";
   var button = null;
+  var hint = null;
 
+  // null = fără alegere salvată (prima vizită); altfel "off"/"snow"/"blizzard".
   function loadPreference() {
     try {
       var saved = window.localStorage.getItem(STORAGE_KEY);
-      return MODES.indexOf(saved) !== -1 ? saved : "off";
+      return MODES.indexOf(saved) !== -1 ? saved : null;
     } catch (err) {
-      return "off";
+      return null;
     }
   }
 
@@ -38,6 +46,22 @@
       window.localStorage.setItem(STORAGE_KEY, value);
     } catch (err) {
       // localStorage indisponibil (mod privat etc.) — merge pe sesiune.
+    }
+  }
+
+  function hintSeen() {
+    try {
+      return window.localStorage.getItem(HINT_KEY) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function markHintSeen() {
+    try {
+      window.localStorage.setItem(HINT_KEY, "1");
+    } catch (err) {
+      // ignorăm — mesajul doar nu se mai ascunde permanent
     }
   }
 
@@ -182,7 +206,9 @@
   }
 
   // Un click trece la starea următoare: oprit -> ninsoare -> viscol -> oprit.
+  // La primul click dispare și mesajul, dacă era vizibil.
   function nextMode() {
+    hideHint();
     var idx = MODES.indexOf(mode);
     var next = MODES[(idx + 1) % MODES.length];
     savePreference(next);
@@ -219,6 +245,24 @@
     updateButton();
   }
 
+  function buildHint() {
+    hint = document.createElement("div");
+    hint.id = "snow-hint";
+    hint.setAttribute("aria-hidden", "true");
+    hint.textContent = "Oprește ninsoarea de aici ❄";
+    document.body.appendChild(hint);
+  }
+
+  function showHint() {
+    if (hint) hint.classList.add("is-visible");
+  }
+
+  function hideHint() {
+    if (!hint) return;
+    hint.classList.remove("is-visible");
+    markHintSeen();
+  }
+
   function buildCanvas() {
     canvas = document.createElement("canvas");
     canvas.id = "snow-canvas";
@@ -230,6 +274,7 @@
   function init() {
     buildCanvas();
     buildButton();
+    buildHint();
 
     window.addEventListener("resize", function () {
       if (mode !== "off") resize();
@@ -249,13 +294,20 @@
       }
     });
 
-    // Dacă vizitatorul a lăsat ninsoarea sau viscolul pornite, pornesc din nou.
-    // Nu pornim singuri dacă preferă mișcare redusă.
+    // Dacă vizitatorul are deja o alegere salvată, o respectăm.
+    // La prima vizită (fără alegere salvată) ninge implicit și apare
+    // mesajul deasupra butonului. Nu pornim nimic singuri dacă vizitatorul
+    // preferă mișcare redusă.
     var prefersReducedMotion =
       window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var saved = loadPreference();
-    if (saved !== "off" && !prefersReducedMotion) start(saved);
+    if (saved !== null) {
+      if (!prefersReducedMotion) start(saved);
+    } else if (!prefersReducedMotion) {
+      start("snow");
+      if (!hintSeen()) showHint();
+    }
   }
 
   if (document.readyState === "loading") {

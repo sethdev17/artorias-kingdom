@@ -2288,3 +2288,49 @@ body.site-notice-open {
   color: #06283d;
   border-color: rgba(126, 200, 247, 0.9);
 }
+
+/* Mesajul care apare la prima vizită, deasupra butonului de ninsoare. */
+#snow-hint {
+  position: fixed;
+  right: 1rem;
+  bottom: 4.6rem;
+  z-index: 9999;
+  max-width: 15rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.6rem;
+  border: 1px solid rgba(255, 215, 0, 0.55);
+  background: rgba(10, 10, 10, 0.88);
+  color: #fff;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
+  backdrop-filter: blur(4px);
+}
+
+#snow-hint.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+/* Săgeata mică spre buton. */
+#snow-hint::after {
+  content: "";
+  position: absolute;
+  right: 1.1rem;
+  bottom: -0.4rem;
+  border: 0.4rem solid transparent;
+  border-top-color: rgba(10, 10, 10, 0.88);
+  border-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #snow-hint {
+    transition: none;
+  }
+}
