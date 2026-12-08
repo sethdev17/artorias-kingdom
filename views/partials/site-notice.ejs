@@ -1,4 +1,9 @@
-<!-- Anunț de actualizare. Textul se schimbă în /site-notice.js (config NOTICE). -->
+<!-- Anunț de actualizare. Textul se schimbă în site-public.js (NOTICE). -->
+<% if (typeof siteNotice !== 'undefined' && siteNotice) { %>
+<script>
+  window.__AK_NOTICE = <%- JSON.stringify(siteNotice).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029") %>;
+</script>
+<% } %>
 <div class="site-notice" id="site-notice" role="dialog" aria-modal="true" aria-labelledby="site-notice-title" hidden>
   <div class="site-notice__backdrop" data-notice-dismiss></div>
   <div class="site-notice__card">

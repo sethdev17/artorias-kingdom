@@ -1,15 +1,22 @@
+<%- include('maintenance-banner') %>
+<%- include('maintenance-overlay') %>
+
+<% const headerHardActive = (typeof maintenanceHardActive !== 'undefined') && maintenanceHardActive; %>
+
 <header class="top-bar" role="banner">
   <a href="/" class="logo-link">
     <img src="/images/logo.png" alt="Artoria's Kingdom România Logo" class="logo-text-image">
   </a>
   
+  <% if (!headerHardActive) { %>
   <div id="discord-widget-container" class="notranslate">
     <div class="discord-status">
       <span class="material-symbols-outlined">diversity_3</span>
-      <span id="discord-member-count">.../...</span>
+      <span id="discord-member-count"><%= (typeof discordStats !== 'undefined' && discordStats && discordStats.available) ? `${discordStats.onlineMembers} / ${discordStats.totalMembers}` : '.../...' %></span>
     </div>
     <p class="widget-subtitle">Membrii activi pe server</p>
   </div>
+  <% } %>
 
   <nav class="nav-menu" aria-label="Meniu principal">
     <a href="/" role="tab">Acasă</a>

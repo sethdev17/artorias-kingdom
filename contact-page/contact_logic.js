@@ -2,6 +2,11 @@ import fs from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+import {
+  notifyContactMessage,
+  notifyContactLimit,
+  notifyEmailError,
+} from '../site-log.js';
 
 // Regex strict: fără spații și fără ? & = , ; < > " ' (care ar putea
 // schimba parametri în linkul mailto: din emailul primit de noi).
@@ -15,9 +20,15 @@ const STORE_PATH = path.join(__dirname, 'contact_store.json');
 const DAILY_LIMIT = Number(process.env.CONTACT_DAILY_LIMIT || 20);
 const MS_DAY = 24 * 60 * 60 * 1000;
 
-// Adresa publică a site-ului (unde rulează și Express-ul, ca să meargă
-// pagina de răspuns). Se poate schimba din .env fără să atingem codul.
+// Adresa publică a site-ului (Cloudflare) și adresa backend-ului Express
+// (Render) unde rulează efectiv pagina `/admin/reply`.
 const SITE_URL = (process.env.SITE_URL || 'https://artorias-kingdom.com').replace(/\/+$/, '');
+const REPLY_BASE_URL = (
+  process.env.ADMIN_REPLY_URL ||
+  process.env.BACKEND_URL ||
+  process.env.RENDER_EXTERNAL_URL ||
+  (/artorias-kingdom\.com$/i.test(SITE_URL) ? 'https://artorias-kingdom.onrender.com' : SITE_URL)
+).replace(/\/+$/, '');
 
 // Logo-ul pentru emailuri are litera A închisă la culoare, ca să se vadă
 // pe fundal alb. Îl atașăm direct în email (CID), deci nu depinde de
@@ -255,7 +266,7 @@ export async function sendContactEmail(data) {
 
   const token = signReplyToken({ email: data.email, nume: senderName });
   const replyUrl = token
-    ? `${SITE_URL}/admin/reply?token=${encodeURIComponent(token)}`
+    ? `${REPLY_BASE_URL}/admin/reply?token=${encodeURIComponent(token)}`
     : '';
 
   const html = buildNotificationHtml({
@@ -285,13 +296,28 @@ export async function sendContactEmail(data) {
   });
 
   if (!res.ok) {
-    const err = await res.json();
+    const err = await res.json().catch(() => null);
     console.error('❌ Resend Error:', err);
-    return { ok: false, error: 'Eroare server email.' };
+    return {
+      ok: false,
+      error: 'Eroare server email.',
+      detail: err ? JSON.stringify(err).slice(0, 500) : `HTTP ${res.status}`,
+    };
   }
 
   const info = await res.json().catch(() => ({}));
   console.log(`[email] notificare trimisă către ${toAddress} — id ${info.id || 'necunoscut'}`);
+
+  // Log în canalul privat de staff. Nu blocăm și nu stricăm trimiterea
+  // emailului dacă Discord nu răspunde.
+  notifyContactMessage({
+    nume: senderName,
+    email: data.email,
+    mesaj: data.mesaj,
+    replyUrl,
+    urgent: /^\s*[\[(]?\s*urgent\b/i.test(String(data.mesaj || '')),
+  });
+
   return { ok: true };
 }
 
@@ -389,6 +415,7 @@ export async function handleContact(data) {
 
     if ((store.count || 0) >= DAILY_LIMIT) {
       console.warn('⚠️ Limita zilnică atinsă.');
+      notifyContactLimit({ limit: DAILY_LIMIT });
       return {
         ok: false,
         reason: 'limit',
@@ -405,6 +432,7 @@ export async function handleContact(data) {
       // Emailul nu a plecat: dăm înapoi locul rezervat.
       store.count = Math.max(0, (store.count || 1) - 1);
       await writeStore(store);
+      notifyEmailError({ error: sent.detail || sent.error || 'Eroare tehnică la trimitere.' });
       return { ok: false, error: sent.error || 'Eroare tehnică la trimitere.' };
     }
 

@@ -10,6 +10,12 @@
 </head>
 
 <body class="loading kingdom">
+    <%
+      const maintenance = (typeof siteMaintenance !== 'undefined' && siteMaintenance) ? siteMaintenance : null;
+      const contactBlocked = (typeof maintenanceHardActive !== 'undefined')
+        ? maintenanceHardActive
+        : Boolean(maintenance && maintenance.hard);
+    %>
     <%- include('partials/header') %>
 
     <main class="contact-main">
@@ -18,7 +24,7 @@
                 <h1>Salut! Hai să vorbim 👋</h1>
                 <p>Dacă ai o întrebare despre comunitate, vrei să raportezi o problemă, ai o idee pentru server sau pur și simplu vrei să ne scrii, ne poți contacta aici.</p>
                 <p class="contact-intro__trust">Îți cerem doar numele (sau o poreclă), un email și mesajul. Le folosim doar ca să-ți răspundem — nu le punem într-o bază de date și nu le trimitem mai departe. <a href="/termeni#confidentialitate" target="_blank" rel="noopener noreferrer">Cum procedăm cu datele</a>.</p>
-                <p class="discord-hint">Preferi Discord? <a href="https://discord.com/users/602431963688730624" target="_blank" rel="noopener noreferrer">Scrie-ne acolo →</a></p>
+                <p class="discord-hint">Preferi Discord? <% if (contactBlocked) { %><span class="is-disabled-inline" title="Contactul prin Discord este temporar dezactivat (mentenanță)">Scrie-ne acolo →</span><% } else { %><a href="https://discord.com/users/602431963688730624" target="_blank" rel="noopener noreferrer">Scrie-ne acolo →</a><% } %></p>
             </div>
 
             <div class="contact-help">
@@ -32,7 +38,16 @@
                 </ul>
             </div>
 
+            <% if (contactBlocked) { %>
+              <script>window.__AK_CONTACT_BLOCKED = true;</script>
+              <div class="maintenance-form-notice" role="status">
+                <strong>🛠️ Formularul este temporar dezactivat.</strong>
+                <p><%= maintenance.message %></p>
+              </div>
+            <% } %>
+
             <form id="contact-form" novalidate>
+              <fieldset class="contact-fieldset" <%= contactBlocked ? 'disabled' : '' %>>
                 <div class="field-group">
                     <div class="input-wrap required">
                         <input type="text" id="nume" name="nume" placeholder="" required autocomplete="nickname">
@@ -66,6 +81,7 @@
                     <button type="submit" id="submit-btn" class="btn btn-blue" disabled>Trimite!</button>
                 </div>
                 <div id="form-message" class="form-message"></div>
+              </fieldset>
             </form>
         </section>
     </main>

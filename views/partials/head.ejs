@@ -1,4 +1,3 @@
-<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/x-icon" href="/images/logo.png">
 
@@ -20,7 +19,10 @@
 
 <!-- Google Analytics se încarcă DOAR după consimțământ (vezi /consent.js). -->
 <script src="/consent.js" defer></script>
-<script src="/site-notice.js?v=2026-11-25-6" defer></script>
+<script src="/site-state.js" defer></script>
+<script src="/site-events.js" defer></script>
+<script src="/saber-bubble.js" defer></script>
+<script src="/site-notice.js?v=<%= encodeURIComponent((typeof siteNotice !== 'undefined' && siteNotice && siteNotice.version) ? siteNotice.version : '1') %>" defer></script>
 
 <!-- CSS Global (main.css este baza pentru toate paginile) -->
 <link rel="stylesheet" href="/main.css">

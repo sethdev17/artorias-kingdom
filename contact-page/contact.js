@@ -13,6 +13,13 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
+  // Modul hard de mentenanță: câmpurile sunt deja dezactivate din EJS.
+  // Nu mai pornim validarea și submit-ul, ca să nu poată fi ocolite.
+  if (window.__AK_CONTACT_BLOCKED) {
+    console.log("🛠️ Formularul este dezactivat temporar (mentenanță).");
+    return;
+  }
+
   const textarea = document.getElementById("mesaj");
   const wordCountEl = document.getElementById("word-count");
   const inputs = Array.from(form.querySelectorAll(".input-wrap input"));
@@ -221,6 +228,14 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log("📤 Form submit event triggered");
     e.preventDefault();
 
+    if (window.__AK_CONTACT_BLOCKED) {
+      if (formMessage) {
+        formMessage.style.color = "#ff4d4f";
+        formMessage.textContent = "Formularul este temporar dezactivat pentru mentenanță.";
+      }
+      return;
+    }
+
     if (formMessage) formMessage.textContent = "";
 
     let valid = true;
@@ -277,13 +292,23 @@ document.addEventListener("DOMContentLoaded", () => {
       consent: consent ? consent.checked === true : false,
     };
 
-    const API_URL = window.location.hostname === 'localhost'
-  ? '/contact/send'
-  : 'https://artorias-kingdom.onrender.com/contact/send';
+    const isBackendOrigin =
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1' ||
+      /\.onrender\.com$/i.test(window.location.hostname);
+    const API_URL = isBackendOrigin
+      ? '/contact/send'
+      : 'https://artorias-kingdom.onrender.com/contact/send';
+
+    const headers = { "Content-Type": "application/json" };
+    try {
+      const staffToken = localStorage.getItem("ak_staff_token");
+      if (staffToken) headers["x-staff-token"] = staffToken;
+    } catch {}
 
     fetch(API_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(payload),
     })
       .then(async (res) => {

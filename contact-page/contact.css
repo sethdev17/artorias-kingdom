@@ -107,6 +107,26 @@
   backdrop-filter: blur(10px);
 }
 
+/* Fieldset-ul are un border implicit de browser (2px groove) care ieșea
+   ca un chenar dublu peste cardul formularului. Îl neutralizăm complet. */
+.contact-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+/* Formular blocat în timpul mentenanței hard. */
+.contact-fieldset[disabled] {
+  opacity: 0.6;
+}
+
+.contact-fieldset[disabled] input,
+.contact-fieldset[disabled] textarea,
+.contact-fieldset[disabled] .consent-label {
+  cursor: not-allowed;
+}
+
 .field-group { 
   display: flex; 
   flex-direction: column; 

@@ -1,20 +1,90 @@
+import "dotenv/config";
 import ejs from "ejs";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 
-const OUT = "./dist";
+import {
+  getMaintenance,
+  getPublicSite,
+  NOTICE,
+  DISCORD_INVITE,
+  BRAND_DESCRIPTION,
+} from "./site-public.js";
+import { getPublicBotStats } from "./bot-stats.js";
 
-if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.join(__dirname, "dist");
+const VIEWS = path.join(__dirname, "views");
 
-// Compilează paginile EJS
-const pages = ["index", "contact", "termeni"];
-for (const page of pages) {
-  const html = await ejs.renderFile(`./views/${page}.ejs`, {});
-  fs.writeFileSync(`${OUT}/${page}.html`, html);
-  console.log(`✅ ${page}.html generat`);
+// --- Curățăm build-ul anterior, ca să nu rămână fișiere vechi ---
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+
+// --- Locals identice cu middleware-ul din server.js ---
+// Pagina statică nu are sesiune de staff, deci mentenanța hard se aplică
+// tuturor. Restul câmpurilor vin din aceleași module ca pe server.
+const maintenance = getMaintenance();
+const site = getPublicSite();
+const hardActive = maintenance.hard;
+
+const baseLocals = {
+  site: { ...site, brandDescription: BRAND_DESCRIPTION },
+  siteNotice: hardActive ? null : NOTICE,
+  maintenance,
+  siteMaintenance: maintenance,
+  maintenanceStaff: false,
+  maintenanceHardActive: hardActive,
+  maintenanceSoftActive: maintenance.soft,
+  discordInvite: hardActive ? "#" : DISCORD_INVITE,
+  discordInviteBlocked: hardActive,
+  discordStats: getPublicBotStats(),
+  brandDescription: BRAND_DESCRIPTION,
+  contactBlocked: hardActive,
+  currentPage: "/",
+};
+
+const PAGES = [
+  { view: "index", file: "index.html", currentPage: "/" },
+  { view: "contact", file: "contact.html", currentPage: "/contact" },
+  { view: "comenzi-saber", file: "comenzi-saber.html", currentPage: "/comenzi-saber" },
+  { view: "termeni", file: "termeni.html", currentPage: "/termeni" },
+];
+
+function writePage(html, target) {
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, html);
 }
 
-// Copiază foldere
+// --- Compilăm paginile EJS ---
+for (const page of PAGES) {
+  const html = await ejs.renderFile(
+    path.join(VIEWS, `${page.view}.ejs`),
+    { ...baseLocals, currentPage: page.currentPage },
+    { root: VIEWS },
+  );
+
+  const isHome = page.currentPage === "/";
+  const cleanDir = isHome ? "" : page.view;
+
+  // Fișier direct: /contact.html
+  writePage(html, path.join(OUT, page.file));
+
+  // URL curat: /contact/ -> contact/index.html
+  if (cleanDir) {
+    writePage(html, path.join(OUT, cleanDir, "index.html"));
+  }
+
+  // Prefixul de limbă folosit de Weglot: /en/index.html, /en/contact/ etc.
+  const enTarget = isHome
+    ? path.join(OUT, "en", "index.html")
+    : path.join(OUT, "en", cleanDir, "index.html");
+  writePage(html, enTarget);
+
+  console.log(`✅ ${page.view}.ejs -> ${page.file} (+ URL curat${isHome ? "" : ` /${cleanDir}/`}, + /en/)`);
+}
+
+// --- Copiem foldere ---
 function copyDir(src, dest) {
   if (!fs.existsSync(src)) return;
   fs.mkdirSync(dest, { recursive: true });
@@ -29,26 +99,60 @@ function copyDir(src, dest) {
   }
 }
 
-copyDir("./images", `${OUT}/images`);
+copyDir(path.join(__dirname, "images"), path.join(OUT, "images"));
 console.log("✅ images/ copiat");
 
-// Doar fișierele publice: NU copiem contact_logic.js sau contact_store.json
-fs.mkdirSync(`${OUT}/contact-page`, { recursive: true });
+// Doar fișierele publice: NU copiem contact_logic.js sau contact_store.json.
+fs.mkdirSync(path.join(OUT, "contact-page"), { recursive: true });
 for (const file of ["contact.css", "contact.js"]) {
-  fs.copyFileSync(`./contact-page/${file}`, `${OUT}/contact-page/${file}`);
+  fs.copyFileSync(
+    path.join(__dirname, "contact-page", file),
+    path.join(OUT, "contact-page", file),
+  );
 }
 console.log("✅ contact-page/ fișiere publice copiate");
 
-copyDir("./terms-page", `${OUT}/terms-page`);
+copyDir(path.join(__dirname, "terms-page"), path.join(OUT, "terms-page"));
 console.log("✅ terms-page/ copiat");
 
-// Copiază fișiere din root
-const rootFiles = ["logic.js", "consent.js", "site-notice.js", "terms-toc.js", "main.css", "robots.txt", "sitemap.xml"];
+// --- Fișiere din rădăcină ---
+// `saber-bubble.js` și `site-events.js` lipsureau din build-ul vechi, deși
+// paginile le încarcă — fără ele bulele Saber și analytics-ul de click nu merg.
+const rootFiles = [
+  "logic.js",
+  "consent.js",
+  "site-notice.js",
+  "site-state.js",
+  "site-events.js",
+  "saber-bubble.js",
+  "terms-toc.js",
+  "terms-notice.js",
+  "main.css",
+  "robots.txt",
+  "sitemap.xml",
+];
+
 for (const file of rootFiles) {
-  if (fs.existsSync(file)) {
-    fs.copyFileSync(file, `${OUT}/${file}`);
-    console.log(`✅ ${file} copiat`);
+  const src = path.join(__dirname, file);
+  if (!fs.existsSync(src)) {
+    console.warn(`⚠️  Lipsește ${file} — a fost sărit.`);
+    continue;
   }
+  fs.copyFileSync(src, path.join(OUT, file));
+  console.log(`✅ ${file} copiat`);
+}
+
+// --- Verificare rapidă: paginile trebuie să aibă widget-ul Saber ---
+const homeHtml = fs.readFileSync(path.join(OUT, "index.html"), "utf8");
+const commandsHtml = fs.readFileSync(path.join(OUT, "comenzi-saber.html"), "utf8");
+if (!homeHtml.includes("saber-widget")) {
+  console.warn("⚠️  index.html nu conține widget-ul Saber.");
+}
+if (!homeHtml.includes("/saber-bubble.js")) {
+  console.warn("⚠️  index.html nu încarcă /saber-bubble.js.");
+}
+if (!commandsHtml.includes("commands-grid")) {
+  console.warn("⚠️  comenzi-saber.html nu conține lista de comenzi.");
 }
 
 console.log("\n🚀 Build complet! Fișiere în /dist");
