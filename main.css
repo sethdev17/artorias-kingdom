@@ -2335,9 +2335,66 @@ body.site-notice-open {
   }
 }
 
-/* La Halloween, butonul devine mov cu margine portocalie. */
-.snow-toggle.is-halloween {
-  background: #6d28d9;
+/* Halloween: butonul e mov-violet, cu un inel rotitor portocaliu-violet-
+   auriu și o strălucire care pulsează ca un dovleac. Când efectul e
+   pornit, pulsul e mai rapid. */
+.snow-toggle.is-halloween-theme {
+  width: 56px;
+  height: 56px;
+  font-size: 25px;
   color: #ffedd5;
-  border-color: rgba(249, 115, 22, 0.9);
+  border: 2px solid rgba(249, 115, 22, 0.9);
+  background: radial-gradient(circle at 35% 30%, #a78bfa 0%, #7c3aed 45%, #2e1065 100%);
+  box-shadow:
+    0 0 18px rgba(249, 115, 22, 0.55),
+    0 0 36px rgba(139, 92, 246, 0.45),
+    inset 0 0 12px rgba(0, 0, 0, 0.45);
+  animation: ak-halloween-glow 2.4s ease-in-out infinite;
+}
+
+/* Inel subțire în jurul butonului, cu culori care se rotesc. */
+.snow-toggle.is-halloween-theme::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  padding: 4px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #f97316, #a855f7, #fbbf24, #7c3aed, #f97316);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: ak-halloween-ring 5s linear infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.snow-toggle.is-halloween-theme.is-halloween {
+  animation-duration: 1.6s;
+}
+
+@keyframes ak-halloween-glow {
+  0%, 100% {
+    box-shadow:
+      0 0 14px rgba(249, 115, 22, 0.45),
+      0 0 28px rgba(139, 92, 246, 0.35),
+      inset 0 0 12px rgba(0, 0, 0, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 0 28px rgba(249, 115, 22, 0.85),
+      0 0 52px rgba(139, 92, 246, 0.65),
+      inset 0 0 14px rgba(0, 0, 0, 0.4);
+  }
+}
+
+@keyframes ak-halloween-ring {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow-toggle.is-halloween-theme,
+  .snow-toggle.is-halloween-theme::before {
+    animation: none;
+  }
 }

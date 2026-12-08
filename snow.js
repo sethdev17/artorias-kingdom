@@ -451,6 +451,8 @@
     button.classList.toggle("is-on", mode === "snow");
     button.classList.toggle("is-blizzard", mode === "blizzard");
     button.classList.toggle("is-halloween", mode === "halloween");
+    // Pe tema de Halloween, butonul arată fancy și când efectul e oprit.
+    button.classList.toggle("is-halloween-theme", currentTheme === "halloween");
   }
 
   function buildButton() {
