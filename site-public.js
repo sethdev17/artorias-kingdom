@@ -219,6 +219,10 @@ export function clearMaintenanceOverride() {
 // ============================================================
 
 const THEME_FILE = path.join(__dirname, "data", "theme.json");
+// Tema implicită de sezon, versionată în repo. Supraviețuiește redeploy-urilor
+// pe Render (unde data/theme.json se pierde, discul fiind efemer) și e
+// fallback-ul build-ului static când Render nu răspunde.
+const COMMITTED_THEME_FILE = path.join(__dirname, "theme.json");
 const THEME_CACHE_MS = 1000;
 
 export const THEMES = ["normal", "craciun", "halloween"];
@@ -284,13 +288,35 @@ function readThemeOverride() {
 }
 
 /**
+ * Tema implicită de sezon din theme.json (versionat în repo). E fallback-ul
+ * când nu există nici data/theme.json, nici SITE_THEME — de exemplu după un
+ * redeploy pe Render, unde data/theme.json s-a pierdut odată cu discul.
+ */
+function readCommittedTheme() {
+  try {
+    const raw = fs.readFileSync(COMMITTED_THEME_FILE, "utf8");
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object" || Array.isArray(data)) return "normal";
+    return normalizeTheme(data.theme ?? data.name);
+  } catch {
+    return "normal";
+  }
+}
+
+/**
  * Tema activă. Prioritate:
- *   1. data/theme.json (schimbat din /admin/theme, fără restart)
+ *   1. data/theme.json (schimbat din /admin/theme, fără restart; se pierde
+ *      la redeploy pe Render, discul fiind efemer)
  *   2. SITE_THEME din .env ("normal", "craciun" sau "halloween")
- *   3. "normal"
+ *   3. theme.json din repo (tema implicită de sezon, versionată)
+ *   4. "normal"
  */
 export function getTheme() {
-  return readThemeOverride() || normalizeTheme(process.env.SITE_THEME);
+  const override = readThemeOverride();
+  if (override) return override;
+  const env = String(process.env.SITE_THEME ?? "").trim().toLowerCase();
+  if (THEMES.includes(env)) return env;
+  return readCommittedTheme();
 }
 
 /** Numele temei + căile imaginilor ei (cu /images/...). */
@@ -314,6 +340,8 @@ export function getThemeCss() {
 
 /**
  * Scrie tema în data/theme.json. Se aplică imediat, fără repornire.
+ * Atenție: pe Render fișierul se pierde la redeploy; tema de sezon care
+ * trebuie să supraviețuiască se pune în theme.json din repo.
  */
 export function setThemeOverride(theme) {
   const normalized = normalizeTheme(theme);
