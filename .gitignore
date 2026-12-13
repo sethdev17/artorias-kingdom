@@ -1,4 +1,7 @@
 .env 
 node_modules/
 dist/
-data/
+data/*
+# Seed-ul feedback-ului e versionat intenționat: pe Render (disc efemer)
+# contoarele revin la el la fiecare deploy. Vezi feedback.js.
+!data/feedback.json

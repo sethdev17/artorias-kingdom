@@ -148,6 +148,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const activeEl = document.getElementById('saber-active-yesterday');
         const monsterBox = document.getElementById('saber-monster');
         const monsterText = document.getElementById('saber-monster-text');
+        const liveBox = document.getElementById('saber-live');
+        const summaryBox = document.getElementById('saber-summary');
+        const summaryText = document.getElementById('saber-summary-text');
 
         if (saberAvatarEl && data.botAvatar) {
             saberAvatarEl.src = data.botAvatar;
@@ -204,6 +207,65 @@ document.addEventListener('DOMContentLoaded', () => {
                 monsterBox.hidden = true;
             }
         }
+        // Status live: voce + evenimente Discord.
+        if (liveBox) {
+            const live = data.liveEvents || {};
+            const activeEvent = Array.isArray(live.active) && live.active.length ? live.active[0] : null;
+            const nextEvent = live.next || null;
+            const voiceRow = document.getElementById('saber-live-voice');
+            const voiceText = document.getElementById('saber-live-voice-text');
+            const activeRow = document.getElementById('saber-live-active');
+            const activeText = document.getElementById('saber-live-active-text');
+            const nextRow = document.getElementById('saber-live-next');
+            const nextText = document.getElementById('saber-live-next-text');
+            const fmtDate = (ts) => new Date(ts).toLocaleString('ro-RO', {
+                timeZone: 'Europe/Bucharest', weekday: 'short', day: 'numeric',
+                month: 'short', hour: '2-digit', minute: '2-digit',
+            });
+            const showVoice = typeof live.voiceCount === 'number' && live.voiceCount > 0;
+            if (voiceRow && voiceText) {
+                voiceText.textContent = showVoice
+                    ? `${live.voiceCount} ${live.voiceCount === 1 ? 'om' : 'oameni'} pe voce acum`
+                    : '';
+                voiceRow.hidden = !showVoice;
+            }
+            if (activeRow && activeText) {
+                activeText.textContent = '';
+                if (activeEvent) {
+                    activeText.append('Eveniment în desfășurare: ');
+                    const strong = document.createElement('strong');
+                    strong.className = 'notranslate';
+                    strong.textContent = activeEvent.name;
+                    activeText.appendChild(strong);
+                }
+                activeRow.hidden = !activeEvent;
+            }
+            if (nextRow && nextText) {
+                nextText.textContent = '';
+                if (nextEvent) {
+                    nextText.append('Următorul eveniment: ');
+                    const strong = document.createElement('strong');
+                    strong.className = 'notranslate';
+                    strong.textContent = nextEvent.name;
+                    nextText.appendChild(strong);
+                    nextText.append(` · ${fmtDate(nextEvent.startsAt)}`);
+                }
+                nextRow.hidden = !nextEvent;
+            }
+            liveBox.hidden = !(showVoice || activeEvent || nextEvent);
+        }
+        // Rezumatul zilei („Azi în Regat").
+        if (summaryBox && summaryText) {
+            const summary = data.dailySummary;
+            if (summary && summary.text) {
+                summaryText.textContent = summary.text;
+                summaryBox.hidden = false;
+            } else {
+                summaryBox.hidden = true;
+            }
+        }
+        // Bula lui Saber ascultă datele live (anunț eveniment, bilanțul serii).
+        window.dispatchEvent(new CustomEvent('ak:bot-stats', { detail: data }));
     };
 
     const appendFormattedDescription = (p, text) => {
@@ -424,6 +486,89 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     };
+
+    // 6. FEEDBACK LIKE/DISLIKE (un vot per browser, fără cont)
+    const feedbackSection = document.getElementById('site-feedback');
+    if (feedbackSection) {
+        const likeBtn = document.getElementById('feedback-like');
+        const dislikeBtn = document.getElementById('feedback-dislike');
+        const likeCount = document.getElementById('feedback-like-count');
+        const dislikeCount = document.getElementById('feedback-dislike-count');
+        const thanks = document.getElementById('feedback-thanks');
+        const VOTER_KEY = 'ak:feedback:voter';
+        const VOTE_KEY = 'ak:feedback:vote';
+
+        const getVoterId = () => {
+            try {
+                let id = window.localStorage.getItem(VOTER_KEY);
+                if (!id) {
+                    id = (window.crypto && crypto.randomUUID)
+                        ? crypto.randomUUID().replace(/-/g, '')
+                        : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 14)}`;
+                    window.localStorage.setItem(VOTER_KEY, id);
+                }
+                return id;
+            } catch {
+                return '';
+            }
+        };
+
+        const renderFeedback = (counts, yourVote) => {
+            if (likeCount && typeof counts?.like === 'number') likeCount.textContent = String(counts.like);
+            if (dislikeCount && typeof counts?.dislike === 'number') dislikeCount.textContent = String(counts.dislike);
+            const voted = yourVote === 'like' || yourVote === 'dislike';
+            if (likeBtn) {
+                likeBtn.classList.toggle('is-selected', yourVote === 'like');
+                likeBtn.setAttribute('aria-pressed', yourVote === 'like' ? 'true' : 'false');
+                likeBtn.disabled = voted;
+            }
+            if (dislikeBtn) {
+                dislikeBtn.classList.toggle('is-selected', yourVote === 'dislike');
+                dislikeBtn.setAttribute('aria-pressed', yourVote === 'dislike' ? 'true' : 'false');
+                dislikeBtn.disabled = voted;
+            }
+            if (thanks) thanks.hidden = !voted;
+        };
+
+        let myVote = '';
+        try { myVote = window.localStorage.getItem(VOTE_KEY) || ''; } catch { myVote = ''; }
+        renderFeedback(null, myVote);
+
+        // Contoarele proaspete de la server (pe static, HTML-ul are seed-ul).
+        fetch(`${API_BASE}/api/feedback`, { cache: 'no-store', credentials: 'omit' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => { if (data) renderFeedback(data, myVote); })
+            .catch(() => {});
+
+        const vote = async (choice) => {
+            if (myVote) return;
+            const voterId = getVoterId();
+            if (!voterId) return;
+            if (likeBtn) likeBtn.disabled = true;
+            if (dislikeBtn) dislikeBtn.disabled = true;
+            try {
+                const response = await fetch(`${API_BASE}/api/feedback/vote`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'omit',
+                    body: JSON.stringify({ choice, voterId }),
+                });
+                const data = await response.json().catch(() => null);
+                if (response.ok && data && data.ok) {
+                    myVote = data.yourVote || choice;
+                    try { window.localStorage.setItem(VOTE_KEY, myVote); } catch {}
+                    renderFeedback(data, myVote);
+                    return;
+                }
+                throw new Error('vote failed');
+            } catch {
+                renderFeedback(null, myVote);
+            }
+        };
+
+        if (likeBtn) likeBtn.addEventListener('click', () => vote('like'));
+        if (dislikeBtn) dislikeBtn.addEventListener('click', () => vote('dislike'));
+    }
 
     fetchDiscordStatus();
     setInterval(fetchDiscordStatus, 3 * 60 * 1000);

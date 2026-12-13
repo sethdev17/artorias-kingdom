@@ -45,6 +45,7 @@ import {
 } from "./site-analytics.js";
 import { notifyDailySummary } from "./site-log.js";
 import { startBotHealthMonitor } from "./bot-health.js";
+import { getFeedbackCounts, castFeedbackVote } from "./feedback.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -287,6 +288,7 @@ app.use((req, res, next) => {
   res.locals.discordInvite = hardActive ? "#" : DISCORD_INVITE;
   res.locals.discordInviteBlocked = hardActive;
   res.locals.discordStats = getPublicBotStats();
+  res.locals.feedbackCounts = getFeedbackCounts();
   res.locals.currentPage = "/";
   next();
 });
@@ -359,6 +361,36 @@ app.post("/api/bot-stats", botStatsLimiter, async (req, res) => {
 app.get("/api/bot-stats", (req, res) => {
   res.set("Cache-Control", "no-store");
   return res.json({ ok: true, ...getPublicBotStats() });
+});
+
+// --- API: FEEDBACK LIKE/DISLIKE (fără cont, un vot per browser) ---
+const feedbackLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { ok: false, error: "Prea multe voturi. Încearcă mai târziu." },
+});
+
+app.get("/api/feedback", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  return res.json({ ok: true, ...getFeedbackCounts() });
+});
+
+app.post("/api/feedback/vote", feedbackLimiter, async (req, res) => {
+  if (!isAllowedOrigin(req.headers.origin)) {
+    return res.status(403).json({ ok: false, error: "Origine nepermisă." });
+  }
+  try {
+    const result = await castFeedbackVote(req.body?.choice, req.body?.voterId);
+    if (!result.ok) {
+      return res.status(400).json({ ok: false, error: result.error });
+    }
+    return res.json(result);
+  } catch (err) {
+    console.error("[api/feedback/vote]", err);
+    return res.status(500).json({ ok: false, error: "Eroare internă." });
+  }
 });
 
 // Starea live a site-ului (mentenanță, anunț NOTICE, status staff) pentru frontend-ul static.

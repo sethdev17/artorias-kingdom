@@ -68,5 +68,54 @@
     <span class="saber-monster__text" id="saber-monster-text"><% if (!saberUnavailable && stats.activeMonster) { %>Luptă activă: <strong class="notranslate"><%= stats.activeMonster.name %></strong> (<span class="notranslate"><%= stats.activeMonster.hp %> / <%= stats.activeMonster.maxHp %> HP</span>)<% } %></span>
   </div>
 
+  <%
+    const live = (!saberUnavailable && stats.liveEvents) ? stats.liveEvents : { active: [], next: null, voiceCount: null };
+    const activeEvent = Array.isArray(live.active) && live.active.length ? live.active[0] : null;
+    const nextEvent = live.next || null;
+    const fmtEventDate = (ts) => new Date(ts).toLocaleString('ro-RO', {
+      timeZone: 'Europe/Bucharest', weekday: 'short', day: 'numeric', month: 'short',
+      hour: '2-digit', minute: '2-digit',
+    });
+    const showLive = hasBot && (activeEvent || nextEvent || (typeof live.voiceCount === 'number' && live.voiceCount > 0));
+    const summary = (!saberUnavailable && stats.dailySummary) ? stats.dailySummary : null;
+  %>
+  <div class="saber-live" id="saber-live" <%= showLive ? '' : 'hidden' %>>
+    <p class="saber-live__row" id="saber-live-voice" <%= (typeof live.voiceCount === 'number' && live.voiceCount > 0) ? '' : 'hidden' %>>
+      <span aria-hidden="true">🎙️</span>
+      <span id="saber-live-voice-text"><%= (typeof live.voiceCount === 'number' && live.voiceCount > 0) ? `${live.voiceCount} ${live.voiceCount === 1 ? 'om' : 'oameni'} pe voce acum` : '' %></span>
+    </p>
+    <p class="saber-live__row" id="saber-live-active" <%= activeEvent ? '' : 'hidden' %>>
+      <span aria-hidden="true">🔴</span>
+      <span id="saber-live-active-text"><% if (activeEvent) { %>Eveniment în desfășurare: <strong class="notranslate"><%= activeEvent.name %></strong><% } %></span>
+    </p>
+    <p class="saber-live__row" id="saber-live-next" <%= nextEvent ? '' : 'hidden' %>>
+      <span aria-hidden="true">📅</span>
+      <span id="saber-live-next-text"><% if (nextEvent) { %>Următorul eveniment: <strong class="notranslate"><%= nextEvent.name %></strong> · <%= fmtEventDate(nextEvent.startsAt) %><% } %></span>
+    </p>
+  </div>
+
+  <div class="saber-summary" id="saber-summary" <%= summary ? '' : 'hidden' %>>
+    <span class="saber-summary__label">Azi în Regat</span>
+    <p class="saber-summary__text" id="saber-summary-text"><%= summary ? summary.text : '' %></p>
+  </div>
+
   <a href="<%= indexInviteBlocked ? '#' : discordInvite %>"<% if (!indexInviteBlocked) { %> target="_blank" rel="noopener noreferrer"<% } %> class="discord-link saber-widget__cta<%= indexInviteBlocked ? ' is-disabled' : '' %>"<% if (indexInviteBlocked) { %> aria-disabled="true" tabindex="-1" data-maintenance-blocked="1" title="Invitațiile sunt temporar dezactivate (mentenanță)"<% } %>>Intră pe server pentru a interacționa cu mine</a>
+
+  <div class="saber-widget__divider" aria-hidden="true"></div>
+
+  <section class="site-feedback" id="site-feedback" aria-labelledby="site-feedback-title">
+    <h3 class="site-feedback__title" id="site-feedback-title">Feedback din partea ta</h3>
+    <p class="site-feedback__desc">Îți place site-ul sau serverul nostru? Spune-ne părerea ta cu un like sau un dislike — contează pentru noi.</p>
+    <div class="site-feedback__buttons">
+      <button type="button" class="site-feedback__btn site-feedback__btn--like" id="feedback-like" aria-pressed="false" aria-label="Îmi place">
+        <span class="site-feedback__icon" aria-hidden="true">👍</span>
+        <span class="site-feedback__count notranslate" id="feedback-like-count"><%= (typeof feedbackCounts !== 'undefined' && feedbackCounts) ? feedbackCounts.like : 0 %></span>
+      </button>
+      <button type="button" class="site-feedback__btn site-feedback__btn--dislike" id="feedback-dislike" aria-pressed="false" aria-label="Nu-mi place">
+        <span class="site-feedback__icon" aria-hidden="true">👎</span>
+        <span class="site-feedback__count notranslate" id="feedback-dislike-count"><%= (typeof feedbackCounts !== 'undefined' && feedbackCounts) ? feedbackCounts.dislike : 0 %></span>
+      </button>
+    </div>
+    <p class="site-feedback__thanks" id="feedback-thanks" role="status" hidden>Mulțumim pentru părere! ♡</p>
+  </section>
 </aside>

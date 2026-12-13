@@ -1729,6 +1729,162 @@ body.site-notice-open {
   pointer-events: none;
 }
 
+/* ---------- status live + rezumatul zilei ---------- */
+.saber-live {
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 10px;
+  background: rgba(255, 215, 0, 0.05);
+  border: 1px solid rgba(255, 215, 0, 0.22);
+  text-align: left;
+}
+
+.saber-live[hidden] {
+  display: none;
+}
+
+.saber-live__row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.saber-live__row + .saber-live__row {
+  margin-top: 0.3rem;
+}
+
+.saber-live__row[hidden] {
+  display: none;
+}
+
+.saber-summary {
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  text-align: left;
+}
+
+.saber-summary[hidden] {
+  display: none;
+}
+
+.saber-summary__label {
+  display: block;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--secondary-accent);
+  margin-bottom: 0.2rem;
+}
+
+.saber-summary__text {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+/* ---------- feedback like/dislike ---------- */
+.site-feedback {
+  text-align: center;
+}
+
+.site-feedback__title {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+}
+
+.site-feedback__desc {
+  margin: 0.35rem auto 0;
+  max-width: 30ch;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--primary);
+}
+
+.site-feedback__buttons {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.7rem;
+}
+
+.site-feedback__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.site-feedback__btn:hover:not(:disabled),
+.site-feedback__btn:focus-visible:not(:disabled) {
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.site-feedback__btn--like:hover:not(:disabled),
+.site-feedback__btn--like:focus-visible:not(:disabled) {
+  background: rgba(35, 165, 90, 0.16);
+  border-color: rgba(35, 165, 90, 0.55);
+}
+
+.site-feedback__btn--dislike:hover:not(:disabled),
+.site-feedback__btn--dislike:focus-visible:not(:disabled) {
+  background: rgba(242, 63, 67, 0.14);
+  border-color: rgba(242, 63, 67, 0.5);
+}
+
+.site-feedback__btn:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.site-feedback__btn.is-selected {
+  opacity: 1;
+}
+
+.site-feedback__btn--like.is-selected {
+  background: rgba(35, 165, 90, 0.22);
+  border-color: rgba(35, 165, 90, 0.7);
+}
+
+.site-feedback__btn--dislike.is-selected {
+  background: rgba(242, 63, 67, 0.2);
+  border-color: rgba(242, 63, 67, 0.65);
+}
+
+.site-feedback__icon {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.site-feedback__thanks {
+  margin: 0.55rem 0 0;
+  font-size: 0.74rem;
+  color: var(--secondary-accent);
+}
+
+.site-feedback__thanks[hidden] {
+  display: none;
+}
+
 /* ---------- bula de text ---------- */
 .saber-bubble {
   position: absolute;

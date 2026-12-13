@@ -26,6 +26,11 @@ const DEFAULT_STATS = {
   commandsCount: null,
   commandCatalog: { groups: [] },
   activeMonster: null,
+  // Rezumatul zilnic al Regatului (teme generale, niciodată persoane/citate).
+  dailySummary: null,
+  // Evenimente Discord + oameni pe canale de voce, raportate de bot.
+  liveEvents: { active: [], next: null, voiceCount: null, voiceChannels: null },
+  newMembersToday: null,
   updatedAt: 0,
 };
 
@@ -104,6 +109,42 @@ function sanitizeCommandCatalog(value) {
   return { groups };
 }
 
+function sanitizeDailySummary(value) {
+  if (!value || typeof value !== "object") return null;
+  const text = String(value.text || "").replace(/\s+/g, " ").trim().slice(0, 400);
+  const date = String(value.date || "").trim().slice(0, 10);
+  if (!text || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  return { text, date, quiet: Boolean(value.quiet) };
+}
+
+function sanitizeEvent(value) {
+  if (!value || typeof value !== "object") return null;
+  const name = String(value.name || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const startsAt = sanitizeInt(value.startsAt, null);
+  if (!name || startsAt === null) return null;
+  return {
+    id: String(value.id || "").trim().slice(0, 32),
+    name,
+    startsAt,
+    endsAt: sanitizeInt(value.endsAt, null),
+    location: String(value.location || "").replace(/\s+/g, " ").trim().slice(0, 120),
+  };
+}
+
+function sanitizeLiveEvents(value) {
+  const empty = { active: [], next: null, voiceCount: null, voiceChannels: null };
+  if (!value || typeof value !== "object") return empty;
+  const active = Array.isArray(value.active)
+    ? value.active.map(sanitizeEvent).filter(Boolean).slice(0, 3)
+    : [];
+  return {
+    active,
+    next: sanitizeEvent(value.next),
+    voiceCount: sanitizeInt(value.voiceCount, null),
+    voiceChannels: sanitizeInt(value.voiceChannels, null),
+  };
+}
+
 function normalizeStats(raw) {
   if (!raw || typeof raw !== "object") return { ...DEFAULT_STATS };
   const status = String(raw.botStatus || "offline").toLowerCase();
@@ -119,6 +160,9 @@ function normalizeStats(raw) {
     commandsCount: sanitizeInt(raw.commandsCount, null),
     commandCatalog: sanitizeCommandCatalog(raw.commandCatalog),
     activeMonster: sanitizeMonster(raw.activeMonster),
+    dailySummary: sanitizeDailySummary(raw.dailySummary),
+    liveEvents: sanitizeLiveEvents(raw.liveEvents),
+    newMembersToday: sanitizeInt(raw.newMembersToday, null),
     updatedAt: sanitizeInt(raw.updatedAt, 0) ?? 0,
   };
 }
@@ -182,6 +226,10 @@ export async function updateBotStats(payload) {
     commandCatalog: payload.commandCatalog === undefined
       ? currentStats.commandCatalog
       : payload.commandCatalog,
+    // La fel pentru rezumat: un bot vechi nu trebuie să șteargă rezumatul zilei.
+    dailySummary: payload.dailySummary === undefined
+      ? currentStats.dailySummary
+      : payload.dailySummary,
     updatedAt: Date.now(),
   });
 
@@ -212,6 +260,13 @@ export function getPublicBotStats() {
     commandsCount: currentStats.commandsCount,
     commandCatalog: currentStats.commandCatalog,
     activeMonster: isFresh ? currentStats.activeMonster : null,
+    // Rezumatul rămâne vizibil și dacă botul tace câteva ore (e al zilei),
+    // dar evenimentele/vocea/membrii noi sunt date „live": doar cât sunt proaspete.
+    dailySummary: currentStats.dailySummary,
+    liveEvents: isFresh
+      ? currentStats.liveEvents
+      : { active: [], next: null, voiceCount: null, voiceChannels: null },
+    newMembersToday: isFresh ? currentStats.newMembersToday : null,
     updatedAt: currentStats.updatedAt,
   };
 }
