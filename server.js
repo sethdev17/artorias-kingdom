@@ -45,7 +45,12 @@ import {
 } from "./site-analytics.js";
 import { notifyDailySummary } from "./site-log.js";
 import { startBotHealthMonitor } from "./bot-health.js";
-import { getFeedbackCounts, castFeedbackVote } from "./feedback.js";
+import {
+  getFeedbackCounts,
+  castFeedbackVote,
+  getFeedbackState,
+  applyFeedbackState,
+} from "./feedback.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -389,6 +394,37 @@ app.post("/api/feedback/vote", feedbackLimiter, async (req, res) => {
     return res.json(result);
   } catch (err) {
     console.error("[api/feedback/vote]", err);
+    return res.status(500).json({ ok: false, error: "Eroare internă." });
+  }
+});
+
+// Sincronizarea stării de feedback cu Saber-Bot (copia durabilă e pe volumul
+// botului; discul Render e efemer). Același secret ca /api/bot-stats.
+function requireBotAuth(req, res) {
+  const auth = verifyBotApiKey(req);
+  if (auth.ok) return true;
+  res.status(auth.reason === "unconfigured" ? 503 : 401).json({
+    ok: false,
+    error: auth.reason === "unconfigured"
+      ? "Cheia API nu este configurată pe server."
+      : "Acces interzis.",
+  });
+  return false;
+}
+
+app.get("/api/feedback/state", botStatsLimiter, (req, res) => {
+  if (!requireBotAuth(req, res)) return;
+  res.set("Cache-Control", "no-store");
+  return res.json({ ok: true, state: getFeedbackState() });
+});
+
+app.post("/api/feedback/state", botStatsLimiter, async (req, res) => {
+  if (!requireBotAuth(req, res)) return;
+  try {
+    const result = await applyFeedbackState(req.body?.state);
+    return res.json(result);
+  } catch (err) {
+    console.error("[api/feedback/state]", err);
     return res.status(500).json({ ok: false, error: "Eroare internă." });
   }
 });
