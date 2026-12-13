@@ -12,6 +12,9 @@
 // Un vot activ per vizitator, fără cont: id aleator în localStorage,
 // serverul păstrează doar hash-ul. Votul e liber de schimbat/retractat;
 // retragerea lasă o urmă cu timestamp, ca sincronizarea să nu-l „învie".
+// Anti-vot-dublu: votul poartă și hash-ul IP-ului (voter-ip.js, niciodată
+// IP brut) — un singur vot activ per IP, un browser nou de pe același IP
+// mută/retrage votul existent. Voturile vechi fără ip rămân valabile.
 
 import fs from "fs";
 import fsp from "fs/promises";
@@ -25,7 +28,7 @@ const STORE_PATH = path.join(DATA_DIR, "saber-poll-votes.json");
 const MAX_VOTERS = 20000;
 const HASH_RE = /^[a-f0-9]{64}$/;
 
-// Starea: { pollId, voters: { [hash]: { choice: <optionId>|null, at } }, updatedAt }
+// Starea: { pollId, voters: { [hash]: { choice: <optionId>|null, at, ip? } }, updatedAt }
 // Când botul pornește un poll nou (alt pollId), voturile vechi nu se mai
 // aplică: starea se resetează la prima sincronizare/vot pentru noul poll.
 function normalizeEntry(value) {
@@ -35,7 +38,9 @@ function normalizeEntry(value) {
     : null;
   const at = Number.isFinite(value.at) && value.at > 0 ? Math.floor(value.at) : 0;
   if (choice === null && at === 0) return null;
-  return { choice, at };
+  const entry = { choice, at };
+  if (typeof value.ip === "string" && HASH_RE.test(value.ip)) entry.ip = value.ip;
+  return entry;
 }
 
 export function normalizeSaberPollVotes(raw) {
@@ -127,10 +132,11 @@ export async function applySaberPollVotesState(raw) {
 /**
  * Înregistrează / schimbă / retrage un vot de pe site.
  * poll = poll-ul Saber curent (din bot-stats), pentru validare.
+ * ipHash (opțional, din voter-ip.js): un singur vot activ per IP.
  * Returnează { ok, yourVote, action } unde action e
  * "cast" | "changed" | "retracted".
  */
-export async function castSaberPollVote(poll, optionId, voterId) {
+export async function castSaberPollVote(poll, optionId, voterId, ipHash = null) {
   if (!poll || !poll.id) return { ok: false, error: "Nu există un sondaj activ." };
   if (poll.ended || poll.expiresAt <= Date.now()) {
     return { ok: false, error: "Sondajul s-a încheiat." };
@@ -149,26 +155,44 @@ export async function castSaberPollVote(poll, optionId, voterId) {
     store = { pollId: poll.id, voters: {}, updatedAt: Date.now() };
   }
 
+  const ip = typeof ipHash === "string" && HASH_RE.test(ipHash) ? ipHash : null;
   const hash = voterHash(id);
-  const existing = store.voters[hash]?.choice ?? null;
   const now = Date.now();
 
+  // Votul efectiv: intrarea browserului curent, altfel votul activ al
+  // aceluiași IP dintr-un alt browser (incognito etc.).
+  const own = store.voters[hash] || null;
+  const ipEntries = ip
+    ? Object.entries(store.voters).filter(([h, e]) => h !== hash && e.ip === ip)
+    : [];
+  const ipActive = ipEntries
+    .filter(([, e]) => e.choice !== null)
+    .sort((a, b) => b[1].at - a[1].at)[0] || null;
+  const existing = own?.choice ?? ipActive?.[1].choice ?? null;
+
+  const entry = (c) => (ip ? { choice: c, at: now, ip } : { choice: c, at: now });
+  const retireIpEntries = () => {
+    for (const [h] of ipEntries) store.voters[h] = entry(null);
+  };
+
   if (existing === option) {
-    store.voters[hash] = { choice: null, at: now };
+    retireIpEntries();
+    store.voters[hash] = entry(null);
     store.updatedAt = now;
     await persist();
     return { ok: true, yourVote: null, action: "retracted" };
   }
 
-  if (!existing && !store.voters[hash]
+  if (existing === null && !own && ipEntries.length === 0
       && Object.keys(store.voters).length >= MAX_VOTERS) {
     return { ok: false, error: "Prea multe voturi momentan." };
   }
 
-  store.voters[hash] = { choice: option, at: now };
+  retireIpEntries();
+  store.voters[hash] = entry(option);
   store.updatedAt = now;
   await persist();
-  return { ok: true, yourVote: option, action: existing ? "changed" : "cast" };
+  return { ok: true, yourVote: option, action: existing !== null ? "changed" : "cast" };
 }
 
 // Îmbină poll-ul primit de la bot cu voturile proaspete de pe site:
