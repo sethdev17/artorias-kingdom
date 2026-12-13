@@ -1444,8 +1444,9 @@ body.site-notice-open {
 .home-layout > .saber-widget {
   grid-column: 2;
   grid-row: 1 / span 5;
-  position: sticky;
-  top: 95px;
+  /* Fără sticky (decizia lui Gabriel, 13 dec 2026): la zoom mare, cu poll
+     și statistici, cardul lipit împingea feedback-ul prea jos în pagină.
+     Cardul stă în fluxul normal, sus, lângă introducere. */
   align-self: start;
 }
 
