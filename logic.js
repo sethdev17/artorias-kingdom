@@ -264,6 +264,72 @@ document.addEventListener('DOMContentLoaded', () => {
                 summaryBox.hidden = true;
             }
         }
+        // Oglinda poll-ului nativ Discord (doar-citire; votul e pe server).
+        const pollBox = document.getElementById('site-poll');
+        if (pollBox) {
+            const poll = data.activePoll;
+            const questionEl = document.getElementById('site-poll-question');
+            const answersEl = document.getElementById('site-poll-answers');
+            const metaEl = document.getElementById('site-poll-meta');
+            const ctaEl = document.getElementById('site-poll-cta');
+            if (poll && poll.question && Array.isArray(poll.answers) && poll.answers.length >= 2) {
+                if (questionEl) questionEl.textContent = poll.question;
+                if (answersEl) {
+                    answersEl.textContent = '';
+                    const winners = poll.ended && poll.winnerText ? poll.winnerText.split(' / ') : [];
+                    poll.answers.forEach((answer) => {
+                        const pct = poll.totalVotes > 0 ? Math.round((answer.votes / poll.totalVotes) * 100) : 0;
+                        const row = document.createElement('div');
+                        row.className = 'site-poll__answer' + (winners.includes(answer.text) ? ' is-winner' : '');
+                        const head = document.createElement('div');
+                        head.className = 'site-poll__answer-head';
+                        const label = document.createElement('span');
+                        label.className = 'site-poll__answer-text notranslate';
+                        label.textContent = (answer.emoji ? answer.emoji + ' ' : '') + answer.text;
+                        const pctEl = document.createElement('span');
+                        pctEl.className = 'site-poll__answer-pct notranslate';
+                        pctEl.textContent = `${pct}% · ${answer.votes}`;
+                        head.append(label, pctEl);
+                        const bar = document.createElement('div');
+                        bar.className = 'site-poll__bar';
+                        bar.setAttribute('aria-hidden', 'true');
+                        const fill = document.createElement('span');
+                        fill.style.width = pct + '%';
+                        bar.appendChild(fill);
+                        row.append(head, bar);
+                        answersEl.appendChild(row);
+                    });
+                }
+                if (metaEl) {
+                    if (poll.ended) {
+                        metaEl.textContent = poll.winnerText
+                            ? `Sondaj încheiat · a câștigat: ${poll.winnerText}`
+                            : 'Sondaj încheiat';
+                    } else {
+                        const when = new Date(poll.expiresAt).toLocaleString('ro-RO', {
+                            timeZone: 'Europe/Bucharest', weekday: 'long', day: 'numeric',
+                            month: 'short', hour: '2-digit', minute: '2-digit',
+                        });
+                        const leftMs = poll.expiresAt - Date.now();
+                        let left = '';
+                        if (leftMs > 0) {
+                            const mins = Math.floor(leftMs / 60000);
+                            const days = Math.floor(mins / 1440);
+                            const hours = Math.floor((mins % 1440) / 60);
+                            const restMins = mins % 60;
+                            left = days > 0 ? ` · mai sunt ${days}z ${hours}h`
+                                : hours > 0 ? ` · mai sunt ${hours}h ${restMins}m`
+                                : ` · mai sunt ${Math.max(restMins, 1)}m`;
+                        }
+                        metaEl.textContent = `Valabil până ${when}${left}`;
+                    }
+                }
+                if (ctaEl) ctaEl.hidden = Boolean(poll.ended);
+                pollBox.hidden = false;
+            } else {
+                pollBox.hidden = true;
+            }
+        }
         // Bula lui Saber ascultă datele live (anunț eveniment, bilanțul serii).
         window.dispatchEvent(new CustomEvent('ak:bot-stats', { detail: data }));
     };

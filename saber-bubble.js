@@ -62,7 +62,7 @@
 
   // ---------- stare locală ----------
   function loadState() {
-    const fallback = { counts: {}, lastPage: '', lastAt: 0, lastLine: '', pats: 0, lastMaintenance: '', lastEventKey: '', lastEveningSlot: '' };
+    const fallback = { counts: {}, lastPage: '', lastAt: 0, lastLine: '', pats: 0, lastMaintenance: '', lastEventKey: '', lastEveningSlot: '', lastPollKey: '' };
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return fallback;
@@ -76,6 +76,7 @@
         lastMaintenance: typeof parsed.lastMaintenance === 'string' ? parsed.lastMaintenance : '',
         lastEventKey: typeof parsed.lastEventKey === 'string' ? parsed.lastEventKey : '',
         lastEveningSlot: typeof parsed.lastEveningSlot === 'string' ? parsed.lastEveningSlot : '',
+        lastPollKey: typeof parsed.lastPollKey === 'string' ? parsed.lastPollKey : '',
       };
     } catch {
       return fallback;
@@ -294,6 +295,10 @@
       active: 'Chiar acum pe server e evenimentul „{name}”! 🔴 Intri și tu?',
       next: 'Se pregătește un eveniment în Regat: „{name}”, {when}. 📅 Te așteptăm!',
     },
+    pollEnded: {
+      winner: 'Sondajul de pe server s-a încheiat! 📊 A câștigat „{winner}”. Mulțumim celor care au votat!',
+      noVotes: 'Sondajul de pe server s-a încheiat fără voturi. 📊 Data viitoare intră și tu să votezi!',
+    },
     eveningReport: {
       some: [
         'Bilanțul serii: azi au intrat {n} călători noi în Regat! 🎉',
@@ -494,6 +499,10 @@
     liveEvent: {
       active: 'The event “{name}” is happening on the server right now! 🔴 Joining us?',
       next: 'An event is coming up in the kingdom: “{name}”, {when}. 📅 We will be waiting!',
+    },
+    pollEnded: {
+      winner: 'The server poll has ended! 📊 “{winner}” won. Thanks to everyone who voted!',
+      noVotes: 'The server poll ended with no votes. 📊 Join us next time and cast yours!',
     },
     eveningReport: {
       some: [
@@ -1088,10 +1097,31 @@
     }, 9000);
   }
 
+  // Rezultatul poll-ului se anunță o singură dată per poll încheiat.
+  function announcePollResult(data) {
+    const poll = data && data.activePoll;
+    if (!poll || !poll.ended) return;
+    const key = `ended:${poll.id || poll.question}:${poll.expiresAt || ''}`;
+    if (key === state.lastPollKey) return;
+    state.lastPollKey = key;
+    saveState(state);
+    const lines = copy.pollEnded || {};
+    const line = poll.winnerText
+      ? (lines.winner || '').replace('{winner}', poll.winnerText)
+      : (lines.noVotes || '');
+    if (!line) return;
+    window.setTimeout(() => {
+      state.lastLine = line;
+      saveState(state);
+      showBubble(line);
+    }, 8000);
+  }
+
   window.addEventListener('ak:bot-stats', (event) => {
     lastBotStats = (event && event.detail) || null;
     if (!lastBotStats) return;
     announceLiveEvent(lastBotStats);
+    announcePollResult(lastBotStats);
     maybeEveningReport(lastBotStats);
   });
 

@@ -101,6 +101,35 @@
 
   <a href="<%= indexInviteBlocked ? '#' : discordInvite %>"<% if (!indexInviteBlocked) { %> target="_blank" rel="noopener noreferrer"<% } %> class="discord-link saber-widget__cta<%= indexInviteBlocked ? ' is-disabled' : '' %>"<% if (indexInviteBlocked) { %> aria-disabled="true" tabindex="-1" data-maintenance-blocked="1" title="Invitațiile sunt temporar dezactivate (mentenanță)"<% } %>>Intră pe server pentru a interacționa cu mine</a>
 
+  <%
+    const poll = (!saberUnavailable && hasBot && stats.activePoll) ? stats.activePoll : null;
+    const fmtPollDate = (ts) => new Date(ts).toLocaleString('ro-RO', {
+      timeZone: 'Europe/Bucharest', weekday: 'long', day: 'numeric', month: 'short',
+      hour: '2-digit', minute: '2-digit',
+    });
+  %>
+  <section class="site-poll" id="site-poll" aria-labelledby="site-poll-title" <%= poll ? '' : 'hidden' %>>
+    <h3 class="site-poll__title" id="site-poll-title">📊 Sondaj pe server</h3>
+    <p class="site-poll__question notranslate" id="site-poll-question"><%= poll ? poll.question : '' %></p>
+    <div class="site-poll__answers" id="site-poll-answers">
+      <% if (poll) { poll.answers.forEach((answer) => { const pct = poll.totalVotes > 0 ? Math.round((answer.votes / poll.totalVotes) * 100) : 0; %>
+      <div class="site-poll__answer<%= poll.ended && poll.winnerText && poll.winnerText.split(' / ').includes(answer.text) ? ' is-winner' : '' %>">
+        <div class="site-poll__answer-head">
+          <span class="site-poll__answer-text notranslate"><%= answer.emoji ? answer.emoji + ' ' : '' %><%= answer.text %></span>
+          <span class="site-poll__answer-pct notranslate"><%= pct %>% · <%= answer.votes %></span>
+        </div>
+        <div class="site-poll__bar" aria-hidden="true"><span style="width: <%= pct %>%"></span></div>
+      </div>
+      <% }); } %>
+    </div>
+    <p class="site-poll__meta" id="site-poll-meta"><%= poll ? (poll.ended
+      ? (poll.winnerText ? `Sondaj încheiat · a câștigat: ${poll.winnerText}` : 'Sondaj încheiat')
+      : `Valabil până ${fmtPollDate(poll.expiresAt)}`) : '' %></p>
+    <% if (!indexInviteBlocked) { %>
+    <a class="site-poll__cta" id="site-poll-cta" href="<%= discordInvite %>" target="_blank" rel="noopener noreferrer" <%= poll && !poll.ended ? '' : 'hidden' %>>Intră pe server ca să votezi →</a>
+    <% } %>
+  </section>
+
   <div class="saber-widget__divider" aria-hidden="true"></div>
 
   <section class="site-feedback" id="site-feedback" aria-labelledby="site-feedback-title">
