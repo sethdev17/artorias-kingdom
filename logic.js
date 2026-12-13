@@ -579,21 +579,43 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
 
-        const renderFeedback = (counts, yourVote) => {
-            if (likeCount && typeof counts?.like === 'number') likeCount.textContent = String(counts.like);
-            if (dislikeCount && typeof counts?.dislike === 'number') dislikeCount.textContent = String(counts.dislike);
+        // Contoare compacte de la mii în sus: 1000 → 1k, 1100 → 1.1k,
+        // 1000000 → 1M. Sub 1000, numărul exact.
+        const formatCount = (n) => {
+            if (n < 1000) return String(n);
+            const units = [[1e9, 'B'], [1e6, 'M'], [1e3, 'k']];
+            for (const [value, suffix] of units) {
+                if (n >= value) {
+                    const scaled = Math.floor((n / value) * 10) / 10;
+                    return `${Number.isInteger(scaled) ? scaled : scaled.toFixed(1)}${suffix}`;
+                }
+            }
+            return String(n);
+        };
+
+        const renderFeedback = (counts, yourVote, message) => {
+            if (likeCount && typeof counts?.like === 'number') likeCount.textContent = formatCount(counts.like);
+            if (dislikeCount && typeof counts?.dislike === 'number') dislikeCount.textContent = formatCount(counts.dislike);
             const voted = yourVote === 'like' || yourVote === 'dislike';
             if (likeBtn) {
                 likeBtn.classList.toggle('is-selected', yourVote === 'like');
                 likeBtn.setAttribute('aria-pressed', yourVote === 'like' ? 'true' : 'false');
-                likeBtn.disabled = voted;
+                likeBtn.disabled = false;
             }
             if (dislikeBtn) {
                 dislikeBtn.classList.toggle('is-selected', yourVote === 'dislike');
                 dislikeBtn.setAttribute('aria-pressed', yourVote === 'dislike' ? 'true' : 'false');
-                dislikeBtn.disabled = voted;
+                dislikeBtn.disabled = false;
             }
-            if (thanks) thanks.hidden = !voted;
+            if (thanks) {
+                if (message) {
+                    thanks.textContent = message;
+                    thanks.hidden = false;
+                } else {
+                    thanks.textContent = 'Mulțumim pentru părere! ♡';
+                    thanks.hidden = !voted;
+                }
+            }
         };
 
         let myVote = '';
@@ -607,7 +629,6 @@ document.addEventListener('DOMContentLoaded', () => {
             .catch(() => {});
 
         const vote = async (choice) => {
-            if (myVote) return;
             const voterId = getVoterId();
             if (!voterId) return;
             if (likeBtn) likeBtn.disabled = true;
@@ -621,9 +642,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 const data = await response.json().catch(() => null);
                 if (response.ok && data && data.ok) {
-                    myVote = data.yourVote || choice;
-                    try { window.localStorage.setItem(VOTE_KEY, myVote); } catch {}
-                    renderFeedback(data, myVote);
+                    myVote = data.yourVote || '';
+                    try {
+                        if (myVote) window.localStorage.setItem(VOTE_KEY, myVote);
+                        else window.localStorage.removeItem(VOTE_KEY);
+                    } catch {}
+                    const message = data.action === 'retracted'
+                        ? 'Vot retras. Poți vota oricând din nou.'
+                        : data.action === 'changed'
+                            ? 'Vot schimbat. Mulțumim pentru părere! ♡'
+                            : null;
+                    renderFeedback(data, myVote, message);
                     return;
                 }
                 throw new Error('vote failed');

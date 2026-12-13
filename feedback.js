@@ -7,9 +7,10 @@
 // contoare. Dacă vreodată contează să nu se piardă, mutăm stocarea la bot
 // (Firestore) — API-ul de aici rămâne același.
 //
-// Un vot per utilizator: browserul generează un id aleator în localStorage
-// (ak:feedback:voter) și îl trimite la vot; serverul păstrează doar hash-ul
-// lui, niciodată id-ul brut. Revotul e blocat (nu se poate schimba votul).
+// Un vot activ per utilizator: browserul generează un id aleator în
+// localStorage (ak:feedback:voter) și îl trimite la vot; serverul păstrează
+// doar hash-ul lui, niciodată id-ul brut. Votul e liber de schimbat sau
+// retractat: același buton din nou = retragere, celălalt buton = mutare.
 
 import fs from "fs";
 import fsp from "fs/promises";
@@ -67,7 +68,10 @@ export function getFeedbackCounts() {
 }
 
 /**
- * Înregistrează un vot. Returnează { ok, like, dislike, yourVote, alreadyVoted }.
+ * Înregistrează / schimbă / retrage un vot.
+ * Același vot din nou = retragere (yourVote: null), vot opus = mutare.
+ * Returnează { ok, like, dislike, yourVote, action } unde action e
+ * "cast" | "changed" | "retracted".
  */
 export async function castFeedbackVote(choice, voterId) {
   if (choice !== "like" && choice !== "dislike") {
@@ -80,9 +84,24 @@ export async function castFeedbackVote(choice, voterId) {
 
   const hash = voterHash(id);
   const existing = store.voters[hash];
-  if (existing) {
-    return { ok: true, ...getFeedbackCounts(), yourVote: existing, alreadyVoted: true };
+
+  if (existing === choice) {
+    // Retragere: același buton apăsat din nou.
+    delete store.voters[hash];
+    store[choice] = Math.max(0, store[choice] - 1);
+    await persist();
+    return { ok: true, ...getFeedbackCounts(), yourVote: null, action: "retracted" };
   }
+
+  if (existing) {
+    // Mutare: votul trece de pe o parte pe cealaltă, totalul rămâne unul.
+    store[existing] = Math.max(0, store[existing] - 1);
+    store[choice] += 1;
+    store.voters[hash] = choice;
+    await persist();
+    return { ok: true, ...getFeedbackCounts(), yourVote: choice, action: "changed" };
+  }
+
   if (Object.keys(store.voters).length >= MAX_VOTERS) {
     return { ok: false, error: "Prea multe voturi momentan." };
   }
@@ -90,5 +109,5 @@ export async function castFeedbackVote(choice, voterId) {
   store.voters[hash] = choice;
   store[choice] += 1;
   await persist();
-  return { ok: true, ...getFeedbackCounts(), yourVote: choice, alreadyVoted: false };
+  return { ok: true, ...getFeedbackCounts(), yourVote: choice, action: "cast" };
 }
