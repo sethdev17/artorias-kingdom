@@ -57,6 +57,7 @@ import {
   applySaberPollVotesState,
   mergeSaberPollView,
 } from "./saber-poll.js";
+import { ipHashFor } from "./voter-ip.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -398,7 +399,11 @@ app.post("/api/feedback/vote", feedbackLimiter, async (req, res) => {
     return res.status(403).json({ ok: false, error: "Origine nepermisă." });
   }
   try {
-    const result = await castFeedbackVote(req.body?.choice, req.body?.voterId);
+    const result = await castFeedbackVote(
+      req.body?.choice,
+      req.body?.voterId,
+      ipHashFor("feedback", req.ip),
+    );
     if (!result.ok) {
       return res.status(400).json({ ok: false, error: result.error });
     }
@@ -460,7 +465,12 @@ app.post("/api/saber-poll/vote", feedbackLimiter, async (req, res) => {
   }
   try {
     const poll = getPublicBotStats().saberPoll;
-    const result = await castSaberPollVote(poll, req.body?.optionId, req.body?.voterId);
+    const result = await castSaberPollVote(
+      poll,
+      req.body?.optionId,
+      req.body?.voterId,
+      ipHashFor("saber-poll", req.ip),
+    );
     if (!result.ok) {
       return res.status(400).json({ ok: false, error: result.error });
     }

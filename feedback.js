@@ -16,6 +16,13 @@
 // retractat: același buton din nou = retragere, celălalt buton = mutare.
 // Retragerea lasă o urmă cu timestamp (choice: null), ca sincronizarea cu
 // botul să nu „învie" votul retras dintr-o copie mai veche.
+//
+// Anti-vot-dublu: fiecare vot nou poartă și hash-ul IP-ului (voter-ip.js,
+// HMAC cu secretul existent, niciodată IP brut). Regula e un singur vot
+// activ per IP: un browser nou (incognito, date șterse) de pe același IP
+// mută/retrage votul existent al IP-ului, nu adaugă altul. Voturile vechi,
+// fără hash de IP, rămân valabile (grandfather) — regula se aplică de la
+// primul vot nou de pe acel IP încolo.
 
 import fs from "fs";
 import fsp from "fs/promises";
@@ -29,8 +36,10 @@ const STORE_PATH = path.join(DATA_DIR, "feedback.json");
 const MAX_VOTERS = 20000; // plasă de siguranță, nu limită realistă la scara noastră
 const HASH_RE = /^[a-f0-9]{64}$/;
 
-// Starea canonică: { voters: { [hash]: { choice: "like"|"dislike"|null, at } }, updatedAt }
-// Contoarele se derivă mereu din votanți, niciodată stocate separat.
+// Starea canonică: { voters: { [hash]: { choice, at, ip? } }, updatedAt }
+// ip = hash-ul IP-ului (voter-ip.js), prezent doar la voturile noi;
+// intrările vechi fără ip rămân valabile. Contoarele se derivă mereu din
+// votanți, niciodată stocate separat.
 function normalizeEntry(value) {
   // Format vechi: voters[hash] = "like" | "dislike" (fără timestamp).
   if (value === "like" || value === "dislike") return { choice: value, at: 0 };
@@ -38,7 +47,9 @@ function normalizeEntry(value) {
   const choice = value.choice === "like" || value.choice === "dislike" ? value.choice : null;
   const at = Number.isFinite(value.at) && value.at > 0 ? Math.floor(value.at) : 0;
   if (choice === null && at === 0) return null;
-  return { choice, at };
+  const entry = { choice, at };
+  if (typeof value.ip === "string" && HASH_RE.test(value.ip)) entry.ip = value.ip;
+  return entry;
 }
 
 export function normalizeFeedbackState(raw) {
@@ -130,10 +141,13 @@ export async function applyFeedbackState(raw) {
 /**
  * Înregistrează / schimbă / retrage un vot.
  * Același vot din nou = retragere (yourVote: null), vot opus = mutare.
+ * ipHash (opțional, din voter-ip.js): un singur vot activ per IP — un
+ * browser nou de pe același IP mută/retrage votul existent al IP-ului,
+ * nu creează unul suplimentar.
  * Returnează { ok, like, dislike, yourVote, action } unde action e
  * "cast" | "changed" | "retracted".
  */
-export async function castFeedbackVote(choice, voterId) {
+export async function castFeedbackVote(choice, voterId, ipHash = null) {
   if (choice !== "like" && choice !== "dislike") {
     return { ok: false, error: "Vot invalid." };
   }
@@ -141,25 +155,45 @@ export async function castFeedbackVote(choice, voterId) {
   if (!/^[A-Za-z0-9_-]{16,80}$/.test(id)) {
     return { ok: false, error: "Identificator de votant invalid." };
   }
+  const ip = typeof ipHash === "string" && HASH_RE.test(ipHash) ? ipHash : null;
 
   const hash = voterHash(id);
-  const existing = store.voters[hash]?.choice || null;
   const now = Date.now();
 
+  // Votul efectiv al acestui om: întâi intrarea browserului curent, altfel
+  // votul activ al aceluiași IP dintr-un alt browser (incognito etc.).
+  const own = store.voters[hash] || null;
+  const ipEntries = ip
+    ? Object.entries(store.voters).filter(([h, e]) => h !== hash && e.ip === ip)
+    : [];
+  const ipActive = ipEntries
+    .filter(([, e]) => e.choice !== null)
+    .sort((a, b) => b[1].at - a[1].at)[0] || null;
+  const existing = own?.choice || ipActive?.[1].choice || null;
+
+  const entry = (c) => (ip ? { choice: c, at: now, ip } : { choice: c, at: now });
+  // Celelalte intrări ale IP-ului devin urme retrase, ca votul să rămână
+  // unic per IP și sincronizarea cu botul să nu le „învie".
+  const retireIpEntries = () => {
+    for (const [h] of ipEntries) store.voters[h] = entry(null);
+  };
+
   if (existing === choice) {
-    // Retragere: același buton apăsat din nou. Lăsăm urma cu timestamp.
-    store.voters[hash] = { choice: null, at: now };
+    // Retragere: același buton apăsat din nou.
+    retireIpEntries();
+    store.voters[hash] = entry(null);
     store.updatedAt = now;
     await persist();
     return { ok: true, ...getFeedbackCounts(), yourVote: null, action: "retracted" };
   }
 
-  if (!existing && !store.voters[hash]
+  if (!existing && !own && ipEntries.length === 0
       && Object.keys(store.voters).length >= MAX_VOTERS) {
     return { ok: false, error: "Prea multe voturi momentan." };
   }
 
-  store.voters[hash] = { choice, at: now };
+  retireIpEntries();
+  store.voters[hash] = entry(choice);
   store.updatedAt = now;
   await persist();
   return {
