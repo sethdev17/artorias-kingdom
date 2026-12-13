@@ -298,6 +298,8 @@
     pollEnded: {
       winner: 'Sondajul de pe server s-a încheiat! 📊 A câștigat „{winner}”. Mulțumim celor care au votat!',
       noVotes: 'Sondajul de pe server s-a încheiat fără voturi. 📊 Data viitoare intră și tu să votezi!',
+      saberWinner: 'Sondajul meu s-a încheiat! 📊 A câștigat „{winner}” ({discord} voturi pe server, {site} de pe site). Mulțumim tuturor!',
+      saberNoVotes: 'Sondajul meu s-a încheiat fără voturi. 📊 Data viitoare votează și tu, de pe server sau de aici!',
     },
     eveningReport: {
       some: [
@@ -503,6 +505,8 @@
     pollEnded: {
       winner: 'The server poll has ended! 📊 “{winner}” won. Thanks to everyone who voted!',
       noVotes: 'The server poll ended with no votes. 📊 Join us next time and cast yours!',
+      saberWinner: 'My poll has ended! 📊 “{winner}” won ({discord} votes on the server, {site} from the site). Thanks everyone!',
+      saberNoVotes: 'My poll ended with no votes. 📊 Next time cast yours, on the server or right here!',
     },
     eveningReport: {
       some: [
@@ -1098,17 +1102,30 @@
   }
 
   // Rezultatul poll-ului se anunță o singură dată per poll încheiat.
+  // Poll-ul Saber are prioritate și anunțul separă voturile server/site.
   function announcePollResult(data) {
-    const poll = data && data.activePoll;
+    const saberPoll = data && data.saberPoll;
+    const poll = (saberPoll && saberPoll.ended) ? saberPoll : (data && data.activePoll);
     if (!poll || !poll.ended) return;
-    const key = `ended:${poll.id || poll.question}:${poll.expiresAt || ''}`;
+    const isSaber = poll === saberPoll;
+    const key = `ended:${isSaber ? 'saber:' : ''}${poll.id || poll.question}:${poll.expiresAt || ''}`;
     if (key === state.lastPollKey) return;
     state.lastPollKey = key;
     saveState(state);
     const lines = copy.pollEnded || {};
-    const line = poll.winnerText
-      ? (lines.winner || '').replace('{winner}', poll.winnerText)
-      : (lines.noVotes || '');
+    let line = '';
+    if (isSaber) {
+      line = poll.winnerText
+        ? (lines.saberWinner || '')
+          .replace('{winner}', poll.winnerText)
+          .replace('{discord}', String(poll.discordTotal ?? 0))
+          .replace('{site}', String(poll.siteTotal ?? 0))
+        : (lines.saberNoVotes || '');
+    } else {
+      line = poll.winnerText
+        ? (lines.winner || '').replace('{winner}', poll.winnerText)
+        : (lines.noVotes || '');
+    }
     if (!line) return;
     window.setTimeout(() => {
       state.lastLine = line;

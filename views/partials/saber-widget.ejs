@@ -102,17 +102,32 @@
   <a href="<%= indexInviteBlocked ? '#' : discordInvite %>"<% if (!indexInviteBlocked) { %> target="_blank" rel="noopener noreferrer"<% } %> class="discord-link saber-widget__cta<%= indexInviteBlocked ? ' is-disabled' : '' %>"<% if (indexInviteBlocked) { %> aria-disabled="true" tabindex="-1" data-maintenance-blocked="1" title="Invitațiile sunt temporar dezactivate (mentenanță)"<% } %>>Intră pe server pentru a interacționa cu mine</a>
 
   <%
-    const poll = (!saberUnavailable && hasBot && stats.activePoll) ? stats.activePoll : null;
+    // Poll-ul propriu Saber (votabil și de pe site) are prioritate;
+    // oglinda nativă Discord rămâne doar-citire când nu există poll Saber.
+    const saberPoll = (!saberUnavailable && hasBot && stats.saberPoll) ? stats.saberPoll : null;
+    const poll = saberPoll || ((!saberUnavailable && hasBot && stats.activePoll) ? stats.activePoll : null);
     const fmtPollDate = (ts) => new Date(ts).toLocaleString('ro-RO', {
       timeZone: 'Europe/Bucharest', weekday: 'long', day: 'numeric', month: 'short',
       hour: '2-digit', minute: '2-digit',
     });
   %>
   <section class="site-poll" id="site-poll" aria-labelledby="site-poll-title" <%= poll ? '' : 'hidden' %>>
-    <h3 class="site-poll__title" id="site-poll-title">📊 Sondaj pe server</h3>
+    <h3 class="site-poll__title" id="site-poll-title"><%= saberPoll ? '📊 Sondajul lui Saber' : '📊 Sondaj pe server' %></h3>
     <p class="site-poll__question notranslate" id="site-poll-question"><%= poll ? poll.question : '' %></p>
     <div class="site-poll__answers" id="site-poll-answers">
       <% if (poll) { poll.answers.forEach((answer) => { const pct = poll.totalVotes > 0 ? Math.round((answer.votes / poll.totalVotes) * 100) : 0; %>
+      <% if (saberPoll) { %>
+      <div class="site-poll__answer<%= poll.ended && poll.winnerText && poll.winnerText.split(' / ').includes(answer.text) ? ' is-winner' : '' %>">
+        <button type="button" class="site-poll__answer-btn" data-poll-option="<%= answer.id %>" aria-pressed="false" <%= poll.ended ? 'disabled' : '' %>>
+          <span class="site-poll__answer-main">
+            <% if (answer.image) { %><img class="site-poll__answer-img" src="<%= answer.image %>" alt="" loading="lazy"><% } %>
+            <span class="site-poll__answer-text notranslate"><%= answer.text %></span>
+          </span>
+          <span class="site-poll__answer-split notranslate"><%= pct %>% · <%= answer.votes %> voturi (<%= answer.discordVotes %> pe server · <%= answer.siteVotes %> de pe site)</span>
+          <span class="site-poll__bar" aria-hidden="true"><span style="width: <%= pct %>%"></span></span>
+        </button>
+      </div>
+      <% } else { %>
       <div class="site-poll__answer<%= poll.ended && poll.winnerText && poll.winnerText.split(' / ').includes(answer.text) ? ' is-winner' : '' %>">
         <div class="site-poll__answer-head">
           <span class="site-poll__answer-text notranslate"><%= answer.emoji ? answer.emoji + ' ' : '' %><%= answer.text %></span>
@@ -120,13 +135,15 @@
         </div>
         <div class="site-poll__bar" aria-hidden="true"><span style="width: <%= pct %>%"></span></div>
       </div>
+      <% } %>
       <% }); } %>
     </div>
     <p class="site-poll__meta" id="site-poll-meta"><%= poll ? (poll.ended
       ? (poll.winnerText ? `Sondaj încheiat · a câștigat: ${poll.winnerText}` : 'Sondaj încheiat')
       : `Valabil până ${fmtPollDate(poll.expiresAt)}`) : '' %></p>
+    <p class="site-poll__thanks" id="site-poll-thanks" role="status" hidden></p>
     <% if (!indexInviteBlocked) { %>
-    <a class="site-poll__cta" id="site-poll-cta" href="<%= discordInvite %>" target="_blank" rel="noopener noreferrer" <%= poll && !poll.ended ? '' : 'hidden' %>>Intră pe server ca să votezi →</a>
+    <a class="site-poll__cta" id="site-poll-cta" href="<%= discordInvite %>" target="_blank" rel="noopener noreferrer" <%= poll && !poll.ended && !saberPoll ? '' : 'hidden' %>>Intră pe server ca să votezi →</a>
     <% } %>
   </section>
 

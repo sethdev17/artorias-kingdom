@@ -132,6 +132,205 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // 5b. POLL-URI PE SITE
+    // Poll-ul propriu Saber (votabil și de pe site) are prioritate și se
+    // actualizează live, fără refresh: polling scurt (7s) cât secțiunea e
+    // vizibilă. Oglinda nativă Discord rămâne doar-citire când nu există
+    // poll Saber. Votul de site: un vot activ per browser, liber de
+    // schimbat/retractat, ca feedback-ul.
+    const pollBox = document.getElementById('site-poll');
+    let currentSaberPoll = null;
+    let pollThanksMessage = '';
+
+    const pollVoterId = () => {
+        try {
+            let id = window.localStorage.getItem('ak:saber-poll:voter');
+            if (!id) {
+                id = (window.crypto && crypto.randomUUID)
+                    ? crypto.randomUUID().replace(/-/g, '')
+                    : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 14)}`;
+                window.localStorage.setItem('ak:saber-poll:voter', id);
+            }
+            return id;
+        } catch {
+            return '';
+        }
+    };
+
+    const myPollVote = (pollId) => {
+        try {
+            const raw = window.localStorage.getItem(`ak:saber-poll:vote:${pollId}`);
+            const n = raw ? Number(raw) : null;
+            return Number.isInteger(n) ? n : null;
+        } catch {
+            return null;
+        }
+    };
+
+    const renderSitePoll = (saberPoll, nativePoll) => {
+        if (!pollBox) return;
+        const poll = saberPoll || nativePoll;
+        const isSaber = Boolean(saberPoll);
+        currentSaberPoll = saberPoll || null;
+        const titleEl = document.getElementById('site-poll-title');
+        const questionEl = document.getElementById('site-poll-question');
+        const answersEl = document.getElementById('site-poll-answers');
+        const metaEl = document.getElementById('site-poll-meta');
+        const ctaEl = document.getElementById('site-poll-cta');
+        const thanksEl = document.getElementById('site-poll-thanks');
+        if (!poll || !poll.question || !Array.isArray(poll.answers) || poll.answers.length < 2) {
+            pollBox.hidden = true;
+            return;
+        }
+        if (titleEl) titleEl.textContent = isSaber ? '📊 Sondajul lui Saber' : '📊 Sondaj pe server';
+        if (questionEl) questionEl.textContent = poll.question;
+        if (answersEl) {
+            answersEl.textContent = '';
+            const winners = poll.ended && poll.winnerText ? poll.winnerText.split(' / ') : [];
+            const mine = isSaber ? myPollVote(poll.id) : null;
+            poll.answers.forEach((answer) => {
+                const pct = poll.totalVotes > 0 ? Math.round((answer.votes / poll.totalVotes) * 100) : 0;
+                const row = document.createElement('div');
+                row.className = 'site-poll__answer' + (winners.includes(answer.text) ? ' is-winner' : '');
+                if (isSaber) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'site-poll__answer-btn' + (mine === answer.id ? ' is-selected' : '');
+                    btn.setAttribute('aria-pressed', mine === answer.id ? 'true' : 'false');
+                    btn.disabled = Boolean(poll.ended);
+                    const main = document.createElement('span');
+                    main.className = 'site-poll__answer-main';
+                    if (answer.image) {
+                        const img = document.createElement('img');
+                        img.className = 'site-poll__answer-img';
+                        img.src = answer.image;
+                        img.alt = '';
+                        img.loading = 'lazy';
+                        main.appendChild(img);
+                    }
+                    const label = document.createElement('span');
+                    label.className = 'site-poll__answer-text notranslate';
+                    label.textContent = answer.text;
+                    main.appendChild(label);
+                    const split = document.createElement('span');
+                    split.className = 'site-poll__answer-split notranslate';
+                    split.textContent = `${pct}% · ${answer.votes} voturi (${answer.discordVotes} pe server · ${answer.siteVotes} de pe site)`;
+                    const bar = document.createElement('span');
+                    bar.className = 'site-poll__bar';
+                    bar.setAttribute('aria-hidden', 'true');
+                    const fill = document.createElement('span');
+                    fill.style.width = pct + '%';
+                    bar.appendChild(fill);
+                    btn.append(main, split, bar);
+                    btn.addEventListener('click', () => voteSaberPoll(answer.id));
+                    row.appendChild(btn);
+                } else {
+                    const head = document.createElement('div');
+                    head.className = 'site-poll__answer-head';
+                    const label = document.createElement('span');
+                    label.className = 'site-poll__answer-text notranslate';
+                    label.textContent = (answer.emoji ? answer.emoji + ' ' : '') + answer.text;
+                    const pctEl = document.createElement('span');
+                    pctEl.className = 'site-poll__answer-pct notranslate';
+                    pctEl.textContent = `${pct}% · ${answer.votes}`;
+                    head.append(label, pctEl);
+                    const bar = document.createElement('div');
+                    bar.className = 'site-poll__bar';
+                    bar.setAttribute('aria-hidden', 'true');
+                    const fill = document.createElement('span');
+                    fill.style.width = pct + '%';
+                    bar.appendChild(fill);
+                    row.append(head, bar);
+                }
+                answersEl.appendChild(row);
+            });
+        }
+        if (metaEl) {
+            if (poll.ended) {
+                metaEl.textContent = poll.winnerText
+                    ? `Sondaj încheiat · a câștigat: ${poll.winnerText}`
+                    : 'Sondaj încheiat';
+            } else {
+                const when = new Date(poll.expiresAt).toLocaleString('ro-RO', {
+                    timeZone: 'Europe/Bucharest', weekday: 'long', day: 'numeric',
+                    month: 'short', hour: '2-digit', minute: '2-digit',
+                });
+                const leftMs = poll.expiresAt - Date.now();
+                let left = '';
+                if (leftMs > 0) {
+                    const mins = Math.floor(leftMs / 60000);
+                    const days = Math.floor(mins / 1440);
+                    const hours = Math.floor((mins % 1440) / 60);
+                    const restMins = mins % 60;
+                    left = days > 0 ? ` · mai sunt ${days}z ${hours}h`
+                        : hours > 0 ? ` · mai sunt ${hours}h ${restMins}m`
+                        : ` · mai sunt ${Math.max(restMins, 1)}m`;
+                }
+                metaEl.textContent = `Valabil până ${when}${left}`;
+            }
+        }
+        if (thanksEl) {
+            thanksEl.textContent = pollThanksMessage;
+            thanksEl.hidden = !pollThanksMessage;
+        }
+        if (ctaEl) ctaEl.hidden = Boolean(poll.ended) || isSaber;
+        pollBox.hidden = false;
+    };
+
+    const voteSaberPoll = async (optionId) => {
+        if (!currentSaberPoll || currentSaberPoll.ended) return;
+        const voterId = pollVoterId();
+        if (!voterId) return;
+        const pollId = currentSaberPoll.id;
+        try {
+            const response = await fetch(`${API_BASE}/api/saber-poll/vote`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'omit',
+                body: JSON.stringify({ optionId, voterId }),
+            });
+            const data = await response.json().catch(() => null);
+            if (response.ok && data && data.ok) {
+                try {
+                    if (data.yourVote) window.localStorage.setItem(`ak:saber-poll:vote:${pollId}`, String(data.yourVote));
+                    else window.localStorage.removeItem(`ak:saber-poll:vote:${pollId}`);
+                } catch {}
+                pollThanksMessage = data.action === 'retracted'
+                    ? 'Vot retras. Poți vota oricând din nou.'
+                    : data.action === 'changed'
+                        ? 'Vot schimbat. Mulțumim pentru părere! ♡'
+                        : 'Mulțumim pentru vot! ♡';
+                if (data.saberPoll) renderSitePoll(data.saberPoll, null);
+                return;
+            }
+            throw new Error('vote failed');
+        } catch {
+            pollThanksMessage = '';
+            refreshSitePoll();
+        }
+    };
+
+    // Actualizare live fără refresh: la 7 secunde cât pagina e vizibilă și
+    // secțiunea există; altfel tăcere (nu consumăm degeaba).
+    const refreshSitePoll = async () => {
+        if (!pollBox || document.visibilityState !== 'visible') return;
+        try {
+            const response = await fetch(`${API_BASE}/api/saber-poll`, {
+                cache: 'no-store',
+                credentials: 'omit',
+            });
+            if (!response.ok) return;
+            const data = await response.json().catch(() => null);
+            if (data && data.ok) renderSitePoll(data.saberPoll, data.activePoll);
+        } catch {}
+    };
+    if (pollBox) {
+        setInterval(refreshSitePoll, 7000);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') refreshSitePoll();
+        });
+    }
+
     const updateSaberWidget = (data) => {
         const widget = document.getElementById('saber-widget');
         if (!widget || !data || widget.classList.contains('is-unavailable')) return;
@@ -264,72 +463,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 summaryBox.hidden = true;
             }
         }
-        // Oglinda poll-ului nativ Discord (doar-citire; votul e pe server).
-        const pollBox = document.getElementById('site-poll');
-        if (pollBox) {
-            const poll = data.activePoll;
-            const questionEl = document.getElementById('site-poll-question');
-            const answersEl = document.getElementById('site-poll-answers');
-            const metaEl = document.getElementById('site-poll-meta');
-            const ctaEl = document.getElementById('site-poll-cta');
-            if (poll && poll.question && Array.isArray(poll.answers) && poll.answers.length >= 2) {
-                if (questionEl) questionEl.textContent = poll.question;
-                if (answersEl) {
-                    answersEl.textContent = '';
-                    const winners = poll.ended && poll.winnerText ? poll.winnerText.split(' / ') : [];
-                    poll.answers.forEach((answer) => {
-                        const pct = poll.totalVotes > 0 ? Math.round((answer.votes / poll.totalVotes) * 100) : 0;
-                        const row = document.createElement('div');
-                        row.className = 'site-poll__answer' + (winners.includes(answer.text) ? ' is-winner' : '');
-                        const head = document.createElement('div');
-                        head.className = 'site-poll__answer-head';
-                        const label = document.createElement('span');
-                        label.className = 'site-poll__answer-text notranslate';
-                        label.textContent = (answer.emoji ? answer.emoji + ' ' : '') + answer.text;
-                        const pctEl = document.createElement('span');
-                        pctEl.className = 'site-poll__answer-pct notranslate';
-                        pctEl.textContent = `${pct}% · ${answer.votes}`;
-                        head.append(label, pctEl);
-                        const bar = document.createElement('div');
-                        bar.className = 'site-poll__bar';
-                        bar.setAttribute('aria-hidden', 'true');
-                        const fill = document.createElement('span');
-                        fill.style.width = pct + '%';
-                        bar.appendChild(fill);
-                        row.append(head, bar);
-                        answersEl.appendChild(row);
-                    });
-                }
-                if (metaEl) {
-                    if (poll.ended) {
-                        metaEl.textContent = poll.winnerText
-                            ? `Sondaj încheiat · a câștigat: ${poll.winnerText}`
-                            : 'Sondaj încheiat';
-                    } else {
-                        const when = new Date(poll.expiresAt).toLocaleString('ro-RO', {
-                            timeZone: 'Europe/Bucharest', weekday: 'long', day: 'numeric',
-                            month: 'short', hour: '2-digit', minute: '2-digit',
-                        });
-                        const leftMs = poll.expiresAt - Date.now();
-                        let left = '';
-                        if (leftMs > 0) {
-                            const mins = Math.floor(leftMs / 60000);
-                            const days = Math.floor(mins / 1440);
-                            const hours = Math.floor((mins % 1440) / 60);
-                            const restMins = mins % 60;
-                            left = days > 0 ? ` · mai sunt ${days}z ${hours}h`
-                                : hours > 0 ? ` · mai sunt ${hours}h ${restMins}m`
-                                : ` · mai sunt ${Math.max(restMins, 1)}m`;
-                        }
-                        metaEl.textContent = `Valabil până ${when}${left}`;
-                    }
-                }
-                if (ctaEl) ctaEl.hidden = Boolean(poll.ended);
-                pollBox.hidden = false;
-            } else {
-                pollBox.hidden = true;
-            }
-        }
+        // Poll-uri: Saber (votabil de pe site) are prioritate, oglinda
+        // nativă rămâne doar-citire. Actualizarea live o face refreshSitePoll.
+        renderSitePoll(data.saberPoll || null, data.activePoll || null);
         // Bula lui Saber ascultă datele live (anunț eveniment, bilanțul serii).
         window.dispatchEvent(new CustomEvent('ak:bot-stats', { detail: data }));
     };

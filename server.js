@@ -51,6 +51,12 @@ import {
   getFeedbackState,
   applyFeedbackState,
 } from "./feedback.js";
+import {
+  castSaberPollVote,
+  getSaberPollVotesState,
+  applySaberPollVotesState,
+  mergeSaberPollView,
+} from "./saber-poll.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -293,6 +299,9 @@ app.use((req, res, next) => {
   res.locals.discordInvite = hardActive ? "#" : DISCORD_INVITE;
   res.locals.discordInviteBlocked = hardActive;
   res.locals.discordStats = getPublicBotStats();
+  // Poll-ul Saber afișat îmbină voturile Discord (de la bot) cu voturile
+  // proaspete de pe site, ca procentele să fie live fără refresh.
+  res.locals.discordStats.saberPoll = mergeSaberPollView(res.locals.discordStats.saberPoll);
   res.locals.feedbackCounts = getFeedbackCounts();
   res.locals.currentPage = "/";
   next();
@@ -365,7 +374,9 @@ app.post("/api/bot-stats", botStatsLimiter, async (req, res) => {
 // Datele publice ale lui Saber pentru frontend (inclusiv de pe Cloudflare Pages).
 app.get("/api/bot-stats", (req, res) => {
   res.set("Cache-Control", "no-store");
-  return res.json({ ok: true, ...getPublicBotStats() });
+  const stats = getPublicBotStats();
+  stats.saberPoll = mergeSaberPollView(stats.saberPoll);
+  return res.json({ ok: true, ...stats });
 });
 
 // --- API: FEEDBACK LIKE/DISLIKE (fără cont, un vot per browser) ---
@@ -425,6 +436,55 @@ app.post("/api/feedback/state", botStatsLimiter, async (req, res) => {
     return res.json(result);
   } catch (err) {
     console.error("[api/feedback/state]", err);
+    return res.status(500).json({ ok: false, error: "Eroare internă." });
+  }
+});
+
+// --- API: POLL SABER (votabil și de pe site, live fără refresh) ---
+// Poll-ul propriu Saber are prioritate pe site; oglinda nativă rămâne
+// doar-citire când nu există poll Saber. Clientul întreabă /api/saber-poll
+// la câteva secunde cât secțiunea e vizibilă (polling scurt, ieftin).
+app.get("/api/saber-poll", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const stats = getPublicBotStats();
+  return res.json({
+    ok: true,
+    saberPoll: mergeSaberPollView(stats.saberPoll),
+    activePoll: stats.activePoll,
+  });
+});
+
+app.post("/api/saber-poll/vote", feedbackLimiter, async (req, res) => {
+  if (!isAllowedOrigin(req.headers.origin)) {
+    return res.status(403).json({ ok: false, error: "Origine nepermisă." });
+  }
+  try {
+    const poll = getPublicBotStats().saberPoll;
+    const result = await castSaberPollVote(poll, req.body?.optionId, req.body?.voterId);
+    if (!result.ok) {
+      return res.status(400).json({ ok: false, error: result.error });
+    }
+    return res.json({ ...result, saberPoll: mergeSaberPollView(poll) });
+  } catch (err) {
+    console.error("[api/saber-poll/vote]", err);
+    return res.status(500).json({ ok: false, error: "Eroare internă." });
+  }
+});
+
+// Sincronizarea voturilor de site cu Saber-Bot (copia durabilă e la bot).
+app.get("/api/saber-poll/state", botStatsLimiter, (req, res) => {
+  if (!requireBotAuth(req, res)) return;
+  res.set("Cache-Control", "no-store");
+  return res.json({ ok: true, state: getSaberPollVotesState() });
+});
+
+app.post("/api/saber-poll/state", botStatsLimiter, async (req, res) => {
+  if (!requireBotAuth(req, res)) return;
+  try {
+    const result = await applySaberPollVotesState(req.body?.state);
+    return res.json(result);
+  } catch (err) {
+    console.error("[api/saber-poll/state]", err);
     return res.status(500).json({ ok: false, error: "Eroare internă." });
   }
 });

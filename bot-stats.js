@@ -33,6 +33,8 @@ const DEFAULT_STATS = {
   newMembersToday: null,
   // Oglinda poll-ului nativ Discord (doar-citire; votul rămâne pe server).
   activePoll: null,
+  // Poll-ul propriu Saber (votabil și de pe site; Saber îl controlează).
+  saberPoll: null,
   updatedAt: 0,
 };
 
@@ -184,6 +186,57 @@ function sanitizePoll(value) {
   };
 }
 
+// Poll-ul propriu Saber: ca oglinda nativă, plus imagine opțională per
+// opțiune și separarea voturilor (Discord vs site). Voturile de pe site
+// afișate aici sunt cele cunoscute de bot la sincronizare; serverul site-ului
+// le îmbină cu voturile proaspete din stocarea lui (vezi saber-poll.js).
+function sanitizeSaberPoll(value) {
+  if (!value || typeof value !== 'object') return null;
+  const question = String(value.question || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const expiresAt = sanitizeInt(value.expiresAt, null);
+  const id = String(value.id || '').trim().slice(0, 64);
+  if (!id || !question || expiresAt === null || !Array.isArray(value.answers)) return null;
+  const answers = [];
+  for (const item of value.answers.slice(0, 10)) {
+    if (!item || typeof item !== 'object') continue;
+    const text = String(item.text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!text) continue;
+    const discordVotes = sanitizeInt(item.discordVotes, 0) ?? 0;
+    const siteVotes = sanitizeInt(item.siteVotes, 0) ?? 0;
+    answers.push({
+      id: sanitizeInt(item.id, answers.length + 1),
+      text,
+      image: sanitizeAvatarUrl(item.image),
+      discordVotes,
+      siteVotes,
+      votes: discordVotes + siteVotes,
+    });
+  }
+  if (answers.length < 2) return null;
+  const discordTotal = answers.reduce((s, a) => s + a.discordVotes, 0);
+  const siteTotal = answers.reduce((s, a) => s + a.siteVotes, 0);
+  const totalVotes = discordTotal + siteTotal;
+  const ended = Boolean(value.ended) || expiresAt <= Date.now();
+  let winnerText = '';
+  if (ended && totalVotes > 0) {
+    const max = Math.max(...answers.map((a) => a.votes));
+    winnerText = answers.filter((a) => a.votes === max).map((a) => a.text).join(' / ').slice(0, 240);
+  }
+  return {
+    id,
+    question,
+    answers,
+    totalVotes,
+    discordTotal,
+    siteTotal,
+    expiresAt,
+    ended,
+    endedAt: sanitizeInt(value.endedAt, ended ? expiresAt : null),
+    winnerText,
+    source: 'saber',
+  };
+}
+
 function normalizeStats(raw) {
   if (!raw || typeof raw !== "object") return { ...DEFAULT_STATS };
   const status = String(raw.botStatus || "offline").toLowerCase();
@@ -203,6 +256,7 @@ function normalizeStats(raw) {
     liveEvents: sanitizeLiveEvents(raw.liveEvents),
     newMembersToday: sanitizeInt(raw.newMembersToday, null),
     activePoll: sanitizePoll(raw.activePoll),
+    saberPoll: sanitizeSaberPoll(raw.saberPoll),
     updatedAt: sanitizeInt(raw.updatedAt, 0) ?? 0,
   };
 }
@@ -274,6 +328,9 @@ export async function updateBotStats(payload) {
     activePoll: payload.activePoll === undefined
       ? currentStats.activePoll
       : payload.activePoll,
+    saberPoll: payload.saberPoll === undefined
+      ? currentStats.saberPoll
+      : payload.saberPoll,
     updatedAt: Date.now(),
   });
 
@@ -314,6 +371,7 @@ export function getPublicBotStats() {
     // Poll-ul e dată live (voturi/procente): doar cât botul e proaspăt,
     // altfel am afișa voturi înghețate ca și cum ar fi curente.
     activePoll: isFresh ? sanitizePoll(currentStats.activePoll) : null,
+    saberPoll: isFresh ? sanitizeSaberPoll(currentStats.saberPoll) : null,
     updatedAt: currentStats.updatedAt,
   };
 }
