@@ -68,5 +68,101 @@
     <span class="saber-monster__text" id="saber-monster-text"><% if (!saberUnavailable && stats.activeMonster) { %>Luptă activă: <strong class="notranslate"><%= stats.activeMonster.name %></strong> (<span class="notranslate"><%= stats.activeMonster.hp %> / <%= stats.activeMonster.maxHp %> HP</span>)<% } %></span>
   </div>
 
+  <%
+    const live = (!saberUnavailable && stats.liveEvents) ? stats.liveEvents : { active: [], next: null, voiceCount: null };
+    const activeEvent = Array.isArray(live.active) && live.active.length ? live.active[0] : null;
+    const nextEvent = live.next || null;
+    const fmtEventDate = (ts) => new Date(ts).toLocaleString('ro-RO', {
+      timeZone: 'Europe/Bucharest', weekday: 'short', day: 'numeric', month: 'short',
+      hour: '2-digit', minute: '2-digit',
+    });
+    const showLive = hasBot && (activeEvent || nextEvent || (typeof live.voiceCount === 'number' && live.voiceCount > 0));
+    const summary = (!saberUnavailable && stats.dailySummary) ? stats.dailySummary : null;
+  %>
+  <div class="saber-live" id="saber-live" <%= showLive ? '' : 'hidden' %>>
+    <p class="saber-live__row" id="saber-live-voice" <%= (typeof live.voiceCount === 'number' && live.voiceCount > 0) ? '' : 'hidden' %>>
+      <span aria-hidden="true">🎙️</span>
+      <span id="saber-live-voice-text"><%= (typeof live.voiceCount === 'number' && live.voiceCount > 0) ? `${live.voiceCount} ${live.voiceCount === 1 ? 'om' : 'oameni'} pe voce acum` : '' %></span>
+    </p>
+    <p class="saber-live__row" id="saber-live-active" <%= activeEvent ? '' : 'hidden' %>>
+      <span aria-hidden="true">🔴</span>
+      <span id="saber-live-active-text"><% if (activeEvent) { %>Eveniment în desfășurare: <strong class="notranslate"><%= activeEvent.name %></strong><% } %></span>
+    </p>
+    <p class="saber-live__row" id="saber-live-next" <%= nextEvent ? '' : 'hidden' %>>
+      <span aria-hidden="true">📅</span>
+      <span id="saber-live-next-text"><% if (nextEvent) { %>Următorul eveniment: <strong class="notranslate"><%= nextEvent.name %></strong> · <%= fmtEventDate(nextEvent.startsAt) %><% } %></span>
+    </p>
+  </div>
+
+  <div class="saber-summary" id="saber-summary" <%= summary ? '' : 'hidden' %>>
+    <span class="saber-summary__label">Azi în Regat</span>
+    <p class="saber-summary__text" id="saber-summary-text"><%= summary ? summary.text : '' %></p>
+  </div>
+
   <a href="<%= indexInviteBlocked ? '#' : discordInvite %>"<% if (!indexInviteBlocked) { %> target="_blank" rel="noopener noreferrer"<% } %> class="discord-link saber-widget__cta<%= indexInviteBlocked ? ' is-disabled' : '' %>"<% if (indexInviteBlocked) { %> aria-disabled="true" tabindex="-1" data-maintenance-blocked="1" title="Invitațiile sunt temporar dezactivate (mentenanță)"<% } %>>Intră pe server pentru a interacționa cu mine</a>
+
+  <%
+    // Poll-ul propriu Saber (votabil și de pe site) are prioritate;
+    // oglinda nativă Discord rămâne doar-citire când nu există poll Saber.
+    const saberPoll = (!saberUnavailable && hasBot && stats.saberPoll) ? stats.saberPoll : null;
+    const poll = saberPoll || ((!saberUnavailable && hasBot && stats.activePoll) ? stats.activePoll : null);
+    const fmtPollDate = (ts) => new Date(ts).toLocaleString('ro-RO', {
+      timeZone: 'Europe/Bucharest', weekday: 'long', day: 'numeric', month: 'short',
+      hour: '2-digit', minute: '2-digit',
+    });
+  %>
+  <section class="site-poll" id="site-poll" aria-labelledby="site-poll-title" <%= poll ? '' : 'hidden' %>>
+    <h3 class="site-poll__title" id="site-poll-title"><%= saberPoll ? '📊 Sondajul lui Saber' : '📊 Sondaj pe server' %></h3>
+    <p class="site-poll__question notranslate" id="site-poll-question"><%= poll ? poll.question : '' %></p>
+    <div class="site-poll__answers" id="site-poll-answers">
+      <% if (poll) { poll.answers.forEach((answer) => { const pct = poll.totalVotes > 0 ? Math.round((answer.votes / poll.totalVotes) * 100) : 0; %>
+      <% if (saberPoll) { %>
+      <div class="site-poll__answer<%= poll.ended && poll.winnerText && poll.winnerText.split(' / ').includes(answer.text) ? ' is-winner' : '' %>">
+        <button type="button" class="site-poll__answer-btn" data-poll-option="<%= answer.id %>" aria-pressed="false" <%= poll.ended ? 'disabled' : '' %>>
+          <span class="site-poll__answer-main">
+            <% if (answer.image) { %><img class="site-poll__answer-img" src="<%= answer.image %>" alt="" loading="lazy"><% } %>
+            <span class="site-poll__answer-text notranslate"><%= answer.text %></span>
+          </span>
+          <span class="site-poll__answer-split notranslate"><%= pct %>% · <%= answer.votes %> voturi (<%= answer.discordVotes %> pe server · <%= answer.siteVotes %> de pe site)</span>
+          <span class="site-poll__bar" aria-hidden="true"><span style="width: <%= pct %>%"></span></span>
+        </button>
+      </div>
+      <% } else { %>
+      <div class="site-poll__answer<%= poll.ended && poll.winnerText && poll.winnerText.split(' / ').includes(answer.text) ? ' is-winner' : '' %>">
+        <div class="site-poll__answer-head">
+          <span class="site-poll__answer-text notranslate"><%= answer.emoji ? answer.emoji + ' ' : '' %><%= answer.text %></span>
+          <span class="site-poll__answer-pct notranslate"><%= pct %>% · <%= answer.votes %></span>
+        </div>
+        <div class="site-poll__bar" aria-hidden="true"><span style="width: <%= pct %>%"></span></div>
+      </div>
+      <% } %>
+      <% }); } %>
+    </div>
+    <p class="site-poll__meta" id="site-poll-meta"><%= poll ? (poll.ended
+      ? (poll.winnerText ? `Sondaj încheiat · a câștigat: ${poll.winnerText}` : 'Sondaj încheiat')
+      : `Valabil până ${fmtPollDate(poll.expiresAt)}`) : '' %></p>
+    <p class="site-poll__thanks" id="site-poll-thanks" role="status" hidden></p>
+    <% if (!indexInviteBlocked) { %>
+    <a class="site-poll__cta" id="site-poll-cta" href="<%= discordInvite %>" target="_blank" rel="noopener noreferrer" <%= poll && !poll.ended && !saberPoll ? '' : 'hidden' %>>Intră pe server ca să votezi →</a>
+    <% } %>
+  </section>
+
+  <div class="saber-widget__divider" aria-hidden="true"></div>
+
+  <% const formatFeedbackCount = (n) => { n = Number(n) || 0; if (n < 1000) return String(n); const units = [[1e9, 'B'], [1e6, 'M'], [1e3, 'k']]; for (const [v, s] of units) { if (n >= v) { const scaled = Math.floor((n / v) * 10) / 10; return (Number.isInteger(scaled) ? scaled : scaled.toFixed(1)) + s; } } return String(n); }; %>
+  <section class="site-feedback" id="site-feedback" aria-labelledby="site-feedback-title">
+    <h3 class="site-feedback__title" id="site-feedback-title">Feedback din partea ta</h3>
+    <p class="site-feedback__desc">Îți place site-ul sau serverul nostru? Spune-ne părerea ta cu un like sau un dislike — contează pentru noi.</p>
+    <div class="site-feedback__buttons">
+      <button type="button" class="site-feedback__btn site-feedback__btn--like" id="feedback-like" aria-pressed="false" aria-label="Îmi place">
+        <span class="site-feedback__icon" aria-hidden="true">👍</span>
+        <span class="site-feedback__count notranslate" id="feedback-like-count"><%= (typeof feedbackCounts !== 'undefined' && feedbackCounts) ? formatFeedbackCount(feedbackCounts.like) : 0 %></span>
+      </button>
+      <button type="button" class="site-feedback__btn site-feedback__btn--dislike" id="feedback-dislike" aria-pressed="false" aria-label="Nu-mi place">
+        <span class="site-feedback__icon" aria-hidden="true">👎</span>
+        <span class="site-feedback__count notranslate" id="feedback-dislike-count"><%= (typeof feedbackCounts !== 'undefined' && feedbackCounts) ? formatFeedbackCount(feedbackCounts.dislike) : 0 %></span>
+      </button>
+    </div>
+    <p class="site-feedback__thanks" id="feedback-thanks" role="status" hidden>Mulțumim pentru părere! ♡</p>
+  </section>
 </aside>

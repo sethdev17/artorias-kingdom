@@ -26,6 +26,15 @@ const DEFAULT_STATS = {
   commandsCount: null,
   commandCatalog: { groups: [] },
   activeMonster: null,
+  // Rezumatul zilnic al Regatului (teme generale, niciodată persoane/citate).
+  dailySummary: null,
+  // Evenimente Discord + oameni pe canale de voce, raportate de bot.
+  liveEvents: { active: [], next: null, voiceCount: null, voiceChannels: null },
+  newMembersToday: null,
+  // Oglinda poll-ului nativ Discord (doar-citire; votul rămâne pe server).
+  activePoll: null,
+  // Poll-ul propriu Saber (votabil și de pe site; Saber îl controlează).
+  saberPoll: null,
   updatedAt: 0,
 };
 
@@ -104,6 +113,130 @@ function sanitizeCommandCatalog(value) {
   return { groups };
 }
 
+function sanitizeDailySummary(value) {
+  if (!value || typeof value !== "object") return null;
+  const text = String(value.text || "").replace(/\s+/g, " ").trim().slice(0, 400);
+  const date = String(value.date || "").trim().slice(0, 10);
+  if (!text || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  return { text, date, quiet: Boolean(value.quiet) };
+}
+
+function sanitizeEvent(value) {
+  if (!value || typeof value !== "object") return null;
+  const name = String(value.name || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const startsAt = sanitizeInt(value.startsAt, null);
+  if (!name || startsAt === null) return null;
+  return {
+    id: String(value.id || "").trim().slice(0, 32),
+    name,
+    startsAt,
+    endsAt: sanitizeInt(value.endsAt, null),
+    location: String(value.location || "").replace(/\s+/g, " ").trim().slice(0, 120),
+  };
+}
+
+function sanitizeLiveEvents(value) {
+  const empty = { active: [], next: null, voiceCount: null, voiceChannels: null };
+  if (!value || typeof value !== "object") return empty;
+  const active = Array.isArray(value.active)
+    ? value.active.map(sanitizeEvent).filter(Boolean).slice(0, 3)
+    : [];
+  return {
+    active,
+    next: sanitizeEvent(value.next),
+    voiceCount: sanitizeInt(value.voiceCount, null),
+    voiceChannels: sanitizeInt(value.voiceChannels, null),
+  };
+}
+
+function sanitizePoll(value) {
+  if (!value || typeof value !== 'object') return null;
+  const question = String(value.question || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const expiresAt = sanitizeInt(value.expiresAt, null);
+  if (!question || expiresAt === null || !Array.isArray(value.answers)) return null;
+  const answers = [];
+  for (const item of value.answers.slice(0, 10)) {
+    if (!item || typeof item !== 'object') continue;
+    const text = String(item.text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!text) continue;
+    answers.push({
+      id: sanitizeInt(item.id, answers.length + 1),
+      text,
+      emoji: String(item.emoji || '').trim().slice(0, 16),
+      votes: sanitizeInt(item.votes, 0) ?? 0,
+    });
+  }
+  if (answers.length < 2) return null;
+  const totalVotes = answers.reduce((sum, a) => sum + a.votes, 0);
+  const ended = Boolean(value.ended) || expiresAt <= Date.now();
+  let winnerText = '';
+  if (ended && totalVotes > 0) {
+    const max = Math.max(...answers.map((a) => a.votes));
+    winnerText = answers.filter((a) => a.votes === max).map((a) => a.text).join(' / ').slice(0, 240);
+  }
+  return {
+    id: String(value.id || '').trim().slice(0, 32),
+    question,
+    answers,
+    totalVotes,
+    expiresAt,
+    ended,
+    endedAt: sanitizeInt(value.endedAt, ended ? expiresAt : null),
+    winnerText,
+  };
+}
+
+// Poll-ul propriu Saber: ca oglinda nativă, plus imagine opțională per
+// opțiune și separarea voturilor (Discord vs site). Voturile de pe site
+// afișate aici sunt cele cunoscute de bot la sincronizare; serverul site-ului
+// le îmbină cu voturile proaspete din stocarea lui (vezi saber-poll.js).
+function sanitizeSaberPoll(value) {
+  if (!value || typeof value !== 'object') return null;
+  const question = String(value.question || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const expiresAt = sanitizeInt(value.expiresAt, null);
+  const id = String(value.id || '').trim().slice(0, 64);
+  if (!id || !question || expiresAt === null || !Array.isArray(value.answers)) return null;
+  const answers = [];
+  for (const item of value.answers.slice(0, 10)) {
+    if (!item || typeof item !== 'object') continue;
+    const text = String(item.text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!text) continue;
+    const discordVotes = sanitizeInt(item.discordVotes, 0) ?? 0;
+    const siteVotes = sanitizeInt(item.siteVotes, 0) ?? 0;
+    answers.push({
+      id: sanitizeInt(item.id, answers.length + 1),
+      text,
+      image: sanitizeAvatarUrl(item.image),
+      discordVotes,
+      siteVotes,
+      votes: discordVotes + siteVotes,
+    });
+  }
+  if (answers.length < 2) return null;
+  const discordTotal = answers.reduce((s, a) => s + a.discordVotes, 0);
+  const siteTotal = answers.reduce((s, a) => s + a.siteVotes, 0);
+  const totalVotes = discordTotal + siteTotal;
+  const ended = Boolean(value.ended) || expiresAt <= Date.now();
+  let winnerText = '';
+  if (ended && totalVotes > 0) {
+    const max = Math.max(...answers.map((a) => a.votes));
+    winnerText = answers.filter((a) => a.votes === max).map((a) => a.text).join(' / ').slice(0, 240);
+  }
+  return {
+    id,
+    question,
+    answers,
+    totalVotes,
+    discordTotal,
+    siteTotal,
+    expiresAt,
+    ended,
+    endedAt: sanitizeInt(value.endedAt, ended ? expiresAt : null),
+    winnerText,
+    source: 'saber',
+  };
+}
+
 function normalizeStats(raw) {
   if (!raw || typeof raw !== "object") return { ...DEFAULT_STATS };
   const status = String(raw.botStatus || "offline").toLowerCase();
@@ -119,6 +252,11 @@ function normalizeStats(raw) {
     commandsCount: sanitizeInt(raw.commandsCount, null),
     commandCatalog: sanitizeCommandCatalog(raw.commandCatalog),
     activeMonster: sanitizeMonster(raw.activeMonster),
+    dailySummary: sanitizeDailySummary(raw.dailySummary),
+    liveEvents: sanitizeLiveEvents(raw.liveEvents),
+    newMembersToday: sanitizeInt(raw.newMembersToday, null),
+    activePoll: sanitizePoll(raw.activePoll),
+    saberPoll: sanitizeSaberPoll(raw.saberPoll),
     updatedAt: sanitizeInt(raw.updatedAt, 0) ?? 0,
   };
 }
@@ -182,6 +320,17 @@ export async function updateBotStats(payload) {
     commandCatalog: payload.commandCatalog === undefined
       ? currentStats.commandCatalog
       : payload.commandCatalog,
+    // La fel pentru rezumat: un bot vechi nu trebuie să șteargă rezumatul zilei.
+    dailySummary: payload.dailySummary === undefined
+      ? currentStats.dailySummary
+      : payload.dailySummary,
+    // La fel pentru poll: un bot vechi, fără oglindă, nu șterge poll-ul curent.
+    activePoll: payload.activePoll === undefined
+      ? currentStats.activePoll
+      : payload.activePoll,
+    saberPoll: payload.saberPoll === undefined
+      ? currentStats.saberPoll
+      : payload.saberPoll,
     updatedAt: Date.now(),
   });
 
@@ -212,6 +361,17 @@ export function getPublicBotStats() {
     commandsCount: currentStats.commandsCount,
     commandCatalog: currentStats.commandCatalog,
     activeMonster: isFresh ? currentStats.activeMonster : null,
+    // Rezumatul rămâne vizibil și dacă botul tace câteva ore (e al zilei),
+    // dar evenimentele/vocea/membrii noi sunt date „live": doar cât sunt proaspete.
+    dailySummary: currentStats.dailySummary,
+    liveEvents: isFresh
+      ? currentStats.liveEvents
+      : { active: [], next: null, voiceCount: null, voiceChannels: null },
+    newMembersToday: isFresh ? currentStats.newMembersToday : null,
+    // Poll-ul e dată live (voturi/procente): doar cât botul e proaspăt,
+    // altfel am afișa voturi înghețate ca și cum ar fi curente.
+    activePoll: isFresh ? sanitizePoll(currentStats.activePoll) : null,
+    saberPoll: isFresh ? sanitizeSaberPoll(currentStats.saberPoll) : null,
     updatedAt: currentStats.updatedAt,
   };
 }

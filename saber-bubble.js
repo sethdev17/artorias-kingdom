@@ -62,7 +62,7 @@
 
   // ---------- stare locală ----------
   function loadState() {
-    const fallback = { counts: {}, lastPage: '', lastAt: 0, lastLine: '', pats: 0, lastMaintenance: '' };
+    const fallback = { counts: {}, lastPage: '', lastAt: 0, lastLine: '', pats: 0, lastMaintenance: '', lastEventKey: '', lastEveningSlot: '', lastPollKey: '' };
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return fallback;
@@ -74,6 +74,9 @@
         lastLine: typeof parsed.lastLine === 'string' ? parsed.lastLine : '',
         pats: Number(parsed.pats) || 0,
         lastMaintenance: typeof parsed.lastMaintenance === 'string' ? parsed.lastMaintenance : '',
+        lastEventKey: typeof parsed.lastEventKey === 'string' ? parsed.lastEventKey : '',
+        lastEveningSlot: typeof parsed.lastEveningSlot === 'string' ? parsed.lastEveningSlot : '',
+        lastPollKey: typeof parsed.lastPollKey === 'string' ? parsed.lastPollKey : '',
       };
     } catch {
       return fallback;
@@ -288,6 +291,27 @@
         'S-a terminat mentenanța. Am supraviețuit! 😄',
       ],
     },
+    liveEvent: {
+      active: 'Chiar acum pe server e evenimentul „{name}”! 🔴 Intri și tu?',
+      next: 'Se pregătește un eveniment în Regat: „{name}”, {when}. 📅 Te așteptăm!',
+    },
+    pollEnded: {
+      winner: 'Sondajul de pe server s-a încheiat! 📊 A câștigat „{winner}”. Mulțumim celor care au votat!',
+      noVotes: 'Sondajul de pe server s-a încheiat fără voturi. 📊 Data viitoare intră și tu să votezi!',
+      saberWinner: 'Sondajul meu s-a încheiat! 📊 A câștigat „{winner}” ({discord} voturi pe server, {site} de pe site). Mulțumim tuturor!',
+      saberNoVotes: 'Sondajul meu s-a încheiat fără voturi. 📊 Data viitoare votează și tu, de pe server sau de aici!',
+    },
+    eveningReport: {
+      some: [
+        'Bilanțul serii: azi au intrat {n} călători noi în Regat! 🎉',
+        'Raport de seară: {n} membri noi azi. Regatul crește! ✨',
+      ],
+      one: 'Bilanțul serii: azi a intrat un călător nou în Regat! 🎉',
+      none: [
+        'Bilanțul serii: azi n-a intrat nimeni nou... Vrei să fii tu primul? 👀',
+        'Raport de seară: zero călători noi azi. Locul de primul e liber, îl iei tu? 😄',
+      ],
+    },
   };
 
   const EN = {
@@ -472,6 +496,27 @@
       back: [
         'Maintenance is over! The kingdom is ours again. 🎉',
         'Maintenance finished. We survived! 😄',
+      ],
+    },
+    liveEvent: {
+      active: 'The event “{name}” is happening on the server right now! 🔴 Joining us?',
+      next: 'An event is coming up in the kingdom: “{name}”, {when}. 📅 We will be waiting!',
+    },
+    pollEnded: {
+      winner: 'The server poll has ended! 📊 “{winner}” won. Thanks to everyone who voted!',
+      noVotes: 'The server poll ended with no votes. 📊 Join us next time and cast yours!',
+      saberWinner: 'My poll has ended! 📊 “{winner}” won ({discord} votes on the server, {site} from the site). Thanks everyone!',
+      saberNoVotes: 'My poll ended with no votes. 📊 Next time cast yours, on the server or right here!',
+    },
+    eveningReport: {
+      some: [
+        'Evening report: {n} new travellers joined the kingdom today! 🎉',
+        'Evening report: {n} new members today. The kingdom grows! ✨',
+      ],
+      one: 'Evening report: one new traveller joined the kingdom today! 🎉',
+      none: [
+        'Evening report: nobody new joined today... Want to be the first? 👀',
+        'Evening report: zero new travellers today. The first spot is free, taking it? 😄',
       ],
     },
   };
@@ -996,4 +1041,110 @@
       showBubble(line);
     }, 1800);
   });
+
+  // ---------- date live de la bot (evenimente + bilanțul serii) ----------
+  // logic.js trimite ak:bot-stats la fiecare reîmprospătare (3 minute).
+  // Anunțul de eveniment se face o singură dată per eveniment (cheie în
+  // localStorage), iar bilanțul serii doar între 20:00 și 21:00, o dată
+  // per interval de 20 de minute, cu o șansă aleatorie ca să nu fie mecanic.
+  let lastBotStats = null;
+
+  function announceLiveEvent(data) {
+    const live = (data && data.liveEvents) || {};
+    const active = Array.isArray(live.active) && live.active.length ? live.active[0] : null;
+    const next = live.next || null;
+    const ev = active || next;
+    if (!ev || !ev.name) return;
+    const key = `${active ? 'active' : 'next'}:${ev.id || ev.name}:${ev.startsAt || ''}`;
+    if (key === state.lastEventKey) return;
+    state.lastEventKey = key;
+    saveState(state);
+    const lines = copy.liveEvent || {};
+    let line = '';
+    if (active && lines.active) {
+      line = lines.active.replace('{name}', ev.name);
+    } else if (next && lines.next) {
+      const when = new Date(ev.startsAt).toLocaleString(currentLang === 'en' ? 'en-GB' : 'ro-RO', {
+        timeZone: 'Europe/Bucharest', weekday: 'short', day: 'numeric',
+        month: 'short', hour: '2-digit', minute: '2-digit',
+      });
+      line = lines.next.replace('{name}', ev.name).replace('{when}', when);
+    }
+    if (!line) return;
+    window.setTimeout(() => {
+      state.lastLine = line;
+      saveState(state);
+      showBubble(line);
+    }, 6500);
+  }
+
+  function maybeEveningReport(data) {
+    if (!data || typeof data.newMembersToday !== 'number') return;
+    const now = new Date();
+    if (now.getHours() !== 20) return; // fereastra 20:00–20:59
+    const slot = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}:${Math.floor(now.getMinutes() / 20)}`;
+    if (slot === state.lastEveningSlot) return;
+    state.lastEveningSlot = slot;
+    saveState(state);
+    if (Math.random() < 0.35) return; // ocazional, nu la fiecare interval
+    const report = copy.eveningReport || {};
+    const n = data.newMembersToday;
+    let line = '';
+    if (n === 0) line = pick(report.none, state.lastLine);
+    else if (n === 1) line = report.one || '';
+    else line = (pick(report.some, state.lastLine) || '').replace('{n}', String(n));
+    if (!line) return;
+    window.setTimeout(() => {
+      state.lastLine = line;
+      saveState(state);
+      showBubble(line);
+    }, 9000);
+  }
+
+  // Rezultatul poll-ului se anunță o singură dată per poll încheiat.
+  // Poll-ul Saber are prioritate și anunțul separă voturile server/site.
+  function announcePollResult(data) {
+    const saberPoll = data && data.saberPoll;
+    const poll = (saberPoll && saberPoll.ended) ? saberPoll : (data && data.activePoll);
+    if (!poll || !poll.ended) return;
+    const isSaber = poll === saberPoll;
+    const key = `ended:${isSaber ? 'saber:' : ''}${poll.id || poll.question}:${poll.expiresAt || ''}`;
+    if (key === state.lastPollKey) return;
+    state.lastPollKey = key;
+    saveState(state);
+    const lines = copy.pollEnded || {};
+    let line = '';
+    if (isSaber) {
+      line = poll.winnerText
+        ? (lines.saberWinner || '')
+          .replace('{winner}', poll.winnerText)
+          .replace('{discord}', String(poll.discordTotal ?? 0))
+          .replace('{site}', String(poll.siteTotal ?? 0))
+        : (lines.saberNoVotes || '');
+    } else {
+      line = poll.winnerText
+        ? (lines.winner || '').replace('{winner}', poll.winnerText)
+        : (lines.noVotes || '');
+    }
+    if (!line) return;
+    window.setTimeout(() => {
+      state.lastLine = line;
+      saveState(state);
+      showBubble(line);
+    }, 8000);
+  }
+
+  window.addEventListener('ak:bot-stats', (event) => {
+    lastBotStats = (event && event.detail) || null;
+    if (!lastBotStats) return;
+    announceLiveEvent(lastBotStats);
+    announcePollResult(lastBotStats);
+    maybeEveningReport(lastBotStats);
+  });
+
+  // Dacă pagina rămâne deschisă peste granița unui interval de 20 de minute,
+  // bilanțul poate apărea și fără o reîmprospătare nouă a statisticilor.
+  window.setInterval(() => {
+    if (lastBotStats) maybeEveningReport(lastBotStats);
+  }, 60 * 1000);
 })();
