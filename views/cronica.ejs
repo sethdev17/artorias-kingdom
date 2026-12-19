@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <title>Artoria's Kingdom România — Cronica lui Saber</title>
+  <%- include('partials/head') %>
+  <script src="/logic.js" defer></script>
+  <style>
+:root{--text:#e8e8e3;--background:#1a1a1a;--accent:#FFD700;--gradient-yellow:linear-gradient(to right,#a57c00,#ffeb3b,#a57c00);--gradient-light-blue:linear-gradient(45deg,#00b7eb,#66d9ff)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--background);color:var(--text);font-family:"Inter",system-ui,sans-serif;min-height:100vh}
+header{position:sticky;top:0;background:#111;border-bottom:1px solid #333;padding:14px 32px;display:flex;align-items:center;gap:28px;z-index:5}
+.logo{font-family:Georgia,serif;font-size:30px;font-weight:700;background:var(--gradient-yellow);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav{display:flex;gap:22px;margin-left:auto}
+nav a{color:#cfcfc8;text-decoration:none;font-weight:600}
+nav a.activ{color:var(--accent)}
+.btn{background:var(--gradient-light-blue);color:#06222e;border:none;border-radius:999px;padding:10px 20px;font-weight:800;cursor:pointer}
+main{max-width:1180px;margin:0 auto;padding:44px 24px 64px}
+h1{font-size:44px;background:var(--gradient-yellow);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#b9b9b2;margin:8px 0 32px}
+.layout{display:grid;grid-template-columns:1fr 380px;gap:24px;align-items:start}
+.grila{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{position:relative;overflow:hidden;background:linear-gradient(160deg,rgba(255,215,0,.07),rgba(255,255,255,.03) 45%,rgba(0,183,235,.05));border:1px solid rgba(255,215,0,.35);border-radius:20px;padding:22px;box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+.cap{display:flex;gap:14px;align-items:center}
+.avatar{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);box-shadow:0 0 0 4px rgba(255,215,0,.15),0 8px 18px rgba(0,0,0,.5)}
+.nume{max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:21px;font-weight:800}
+.pastila{display:inline-block;margin-top:5px;padding:3px 11px;border-radius:999px;font-size:13px;font-weight:700;background:rgba(255,215,0,.14);color:var(--accent);border:1px solid rgba(255,215,0,.4)}
+.notita{font-style:italic;color:#c9c9c1;margin:14px 0}
+.embleme{display:flex;gap:12px;margin:10px 0 14px}
+.emb{text-align:center;width:58px}
+.emb .nume-emb{font-size:11px;font-weight:700;color:#e8e8e3;margin-top:5px;line-height:1.25;min-height:28px}
+.emb .niv{font-size:12px;font-weight:800;color:#FFD700;margin-top:4px}
+.emb .xp{font-size:11px;color:#a9a9a1}
+.emb.blocata .niv{color:#777}
+.embleme img{width:54px;height:54px;object-fit:contain}
+.embleme img.blocata{filter:grayscale(1) brightness(.55)}
+.stats{color:#a9a9a1;font-size:14px;display:flex;gap:16px;flex-wrap:wrap}
+.stats b{color:var(--text)}
+.ico{width:20px;height:20px;vertical-align:-4px;margin-right:5px}
+.lateral{display:flex;flex-direction:column;gap:18px}
+.lateral h2{font-size:22px;color:var(--accent);margin-bottom:14px}
+.rand{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.rand:last-child{border-bottom:none}
+.pozitie{font-weight:900;width:24px;color:#8f8f87}
+.rand.primul .pozitie{color:var(--accent)}
+.mini{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #555}
+.rand{border-radius:12px;padding:7px 10px;margin-bottom:6px}
+.rand.top1{background:linear-gradient(90deg,rgba(255,215,0,.13),rgba(255,215,0,.05));border:1px solid rgba(255,215,0,.55)}
+.rand.top2{background:linear-gradient(180deg,#2b2b33,#3d3d48);border:1px solid rgba(192,192,192,.45)}
+.rand.top3{background:linear-gradient(180deg,#2e1a0c,#4a2c14);border:1px solid rgba(205,127,50,.5)}
+.rand.top1 .pozitie{color:#FFD700}.rand.top2 .pozitie{color:#c0c0c0}.rand.top3 .pozitie{color:#cd7f32}
+.rand.top1 .mini{border-color:#FFD700;box-shadow:0 0 12px rgba(255,215,0,.45)}
+.rand.top2 .mini{border-color:#c0c0c0}.rand.top3 .mini{border-color:#cd7f32}
+.zile{white-space:nowrap;margin-left:auto;color:#b9b9b2;font-size:14px}
+@media(max-width:900px){h1{font-size:34px}.layout{grid-template-columns:1fr}.grila{grid-template-columns:1fr}nav{display:none}}
+
+  main{padding-top:150px;position:relative;z-index:2}
+  .card{background:linear-gradient(160deg,rgba(28,26,18,.9),rgba(16,16,20,.88) 45%,rgba(8,22,30,.9));backdrop-filter:blur(10px) brightness(1.15)}
+  .card{transition:transform .25s ease,box-shadow .25s ease}.card:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 0 1px rgba(255,215,0,.45)}.rand{transition:transform .2s ease,background .2s ease}.rand:hover{transform:translateX(4px);background:rgba(255,215,0,.08)}
+.rand.flacara{position:relative;overflow:hidden;background:linear-gradient(180deg,#2a0e00,#6a2400)}.rand.flacara::before,.rand.flacara::after{content:'';position:absolute;left:-6%;right:-6%;bottom:-10px;height:52px;background:conic-gradient(from 200deg at 10% 100%,transparent 0 18deg,#ff7a00 24deg,#ffd23f 32deg,transparent 44deg),conic-gradient(from 200deg at 28% 100%,transparent 0 16deg,#ff8a00 22deg,#fff3a0 30deg,transparent 42deg),conic-gradient(from 200deg at 47% 100%,transparent 0 18deg,#ff6a00 24deg,#ffd23f 32deg,transparent 44deg),conic-gradient(from 200deg at 66% 100%,transparent 0 16deg,#ff8a00 22deg,#fff3a0 30deg,transparent 42deg),conic-gradient(from 200deg at 84% 100%,transparent 0 18deg,#ff7a00 24deg,#ffd23f 32deg,transparent 44deg);filter:blur(.4px);animation:ak-flacara .73s steps(3) infinite alternate;pointer-events:none}.rand.flacara::after{animation-duration:.51s;animation-delay:.19s;opacity:.7;transform:scaleY(.78) translateX(6px)}@keyframes ak-flacara{0%{transform:translate(0,5px) scaleY(.9) skewX(-2deg)}33%{transform:translate(3px,-2px) scaleY(1.12) skewX(3deg)}66%{transform:translate(-3px,2px) scaleY(.97) skewX(-4deg)}100%{transform:translate(2px,-4px) scaleY(1.18) skewX(2deg)}}.rand.flacara>*{position:relative;z-index:1}.rand.top2.flacara{background:linear-gradient(180deg,#2b2b33,#3d3d48)}.rand.top3.flacara{background:linear-gradient(180deg,#2e1a0c,#4a2c14)}
+.zile{font-weight:800;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}.rand:hover .zile .ico{animation:ak-arde .45s ease-in-out infinite alternate}@keyframes ak-arde{0%{transform:scale(1) rotate(-3deg) skewX(-4deg);filter:brightness(1) saturate(1.2)}50%{transform:scale(1.12,1.28) rotate(3deg) skewX(5deg);filter:brightness(1.45) saturate(1.7)}100%{transform:scale(1.05,1.18) rotate(-2deg) skewX(-6deg);filter:brightness(1.2) saturate(1.4)}}
+.pozitie{font-weight:900;color:#fff;text-shadow:0 0 6px rgba(255,170,0,.95),0 0 14px rgba(255,90,0,.8),0 2px 4px rgba(0,0,0,.9);min-width:26px;text-align:center}
+.rand.top1 .pozitie{text-shadow:0 0 8px rgba(255,215,0,.95),0 0 18px rgba(255,140,0,.8)}.rand.top2 .pozitie{text-shadow:0 0 8px rgba(220,220,230,.95),0 0 18px rgba(160,160,175,.8)}.rand.top3 .pozitie{text-shadow:0 0 8px rgba(255,190,130,.95),0 0 18px rgba(205,127,50,.85)}
+.rand b{color:#fff;font-weight:800;text-shadow:0 2px 8px rgba(0,0,0,.9)}
+.sidebar h2{white-space:nowrap}
+</style>
+</head>
+<body class="kingdom">
+  <%- include('partials/header') %>
+  <main>
+<h1>Cronica lui Saber</h1>
+<p class="sub">Paginile membrilor Regatului — personalități, questuri, embleme și serii.</p>
+<div class="layout">
+<section class="grila" id="grila"></section>
+<aside class="lateral">
+<div class="card"><h2><img class='ico' src='/images/emoji/flacara.png'>Cei mai activi în comunitate</h2><div id="top"></div></div>
+<div class="card"><h2><img class='ico' src='/images/emoji/sabie.png'>Questul de azi</h2><p style="color:#c9c9c1;line-height:1.55">Fiecare membru primește un quest potrivit personalității sale. Scrie <b>!quest</b> pe server ca să-l primești pe al tău.</p></div>
+</aside>
+</div>
+</main>
+  <%- include('partials/footer') %>
+  <script>
+const NUME={'inima-regatului': 'Inima lui Regatului', 'otaku-regatului': 'Otaku', 'steaua-seriei': 'Steaua Seriei', 'poarta-deschisa': 'Poarta Deschisă', 'mana-de-ajutor': 'Mâna de Ajutor', 'cinefilul-regatului': 'Cinefilul', 'melomanul-regatului': 'Melomanul', 'exploratorul-regatului': 'Călătorul Curios', 'glasul-regatului': 'Vocea Curții', 'serialistul-regatului': 'Serialistul', 'copilul-regatului': 'Copilul din tine', 'sufletul-regatului': 'Suflet deschis', 'inteleptul-regatului': 'Înțeleptul'};
+let membri=[
+{nume:'Seth',pfp:'/images/pfp/seth.png',emoji:'⚔️',pers:'Retras 🕯️',notita:'„Rămâne doar un vis...”',embleme:['inima-regatului','otaku-regatului','steaua-seriei','poarta-deschisa'],blocate:2,niv:[[7,420],[5,260],[0,0],[0,0]],quest:12,zile:148,smaralde:340},
+{nume:'Remin',pfp:'/images/pfp/remin.png',emoji:'🌙',pers:'Liniștit 🌙',notita:'„Aici pentru anime și liniște.”',embleme:['poarta-deschisa','mana-de-ajutor','cinefilul-regatului','melomanul-regatului'],blocate:1,niv:[[6,350],[4,180],[3,120],[0,0]],quest:8,zile:96,smaralde:210},
+{nume:'Felie',pfp:'/images/pfp/felie.png',emoji:'🐭',pers:'Curios 🔭',notita:'„Încerc toate comenzile o dată.”',embleme:['exploratorul-regatului','glasul-regatului','serialistul-regatului','copilul-regatului'],blocate:0,niv:[[9,640],[8,520],[6,380],[5,290]],quest:21,zile:173,smaralde:512},
+{nume:'Kazumi',pfp:'/images/pfp/kazumi.png',emoji:'🌸',pers:'Vorbăreț 💬',notita:'„Salut pe toată lumea!”',embleme:['glasul-regatului','poarta-deschisa','sufletul-regatului','inteleptul-regatului'],blocate:2,niv:[[5,240],[4,170],[0,0],[0,0]],quest:5,zile:74,smaralde:128}
+];
+function randeaza(){document.getElementById('grila').innerHTML=[...membri].sort((a,b)=>b.zile-a.zile).map((m,idx)=>`
+<article class="card" style="cursor:pointer" onclick="location.href='/cronica/${m.nume}'"><span style="position:absolute;top:14px;right:16px;font-size:22px;font-weight:900;color:${idx===0?'#FFD700':idx===1?'#c0c0c0':idx===2?'#cd7f32':'#777'}">#${idx+1}</span><div class="cap"><img class="avatar" src="${m.pfp}" alt="">
+<div><div class="nume">${m.nume}</div><span class="pastila">${m.pers}</span></div></div>
+<p class="notita">${m.notita}</p>${m.questCompletatAzi?`<p style='color:#FFD700;font-weight:700;margin:0 0 10px'>✔️ A completat questul de astăzi.${m.durataCompletare!=null?`<br><span style='color:#b9b9b2;font-weight:400'>Durata de completare: ${m.durataCompletare} min</span>`:''}</p>`:m.questActiv?`<p style='color:#7CFC9A;font-weight:700;margin:0 0 10px'>⚔️ În quest: ${m.questActiv.titlu} · de <span class='durata-live' data-inceput='${m.questActiv.inceput}'></span></p>`:''}
+<div class="embleme">${m.embleme.map((e,i)=>{const n=m.niv[i];return `<div class='emb ${n[0]===0?'blocata':''}'><img src='/images/embleme/${e}.png?v=9' class='${n[0]===0?'blocata':''}' alt=''><div class='nume-emb'>${NUME[e]||e}</div><div class='niv'>${n[0]===0?'🔒 Blocată':'Nivel '+n[0]}</div><div class='xp'>${n[0]===0?'0 XP':n[1]+' XP'}</div></div>`}).join('')}</div>
+<div class="stats"><span><img class='ico' src='/images/emoji/sabie.png'>Serie questuri <b>${m.quest} zile</b></span><span><img class='ico' src='/images/emoji/calendar.svg'>Zile active <b>${m.zile}</b></span><span><img class='ico' src='/images/emoji/smarald.png'><b>${m.smaralde}</b></span></div>
+</article>`).join('');
+document.getElementById('top').innerHTML=[...membri].sort((a,b)=>b.zile-a.zile).map((m,i)=>`
+<div class="rand ${i<3?'top'+(i+1):''} ${i<3?'flacara':''}" style="cursor:pointer" onclick="location.href='/cronica/'+encodeURIComponent('${m.nume}')"><span class="pozitie">${i+1}</span><img class="mini" src="${m.pfp}" alt=""><b>${m.nume}</b><span class="zile">${m.zile} zile <img class='ico' src='/images/emoji/flacara.png'></span></div>`).join('');
+
+}
+if(location.search.includes('preview'))membri.push({nume:'Test',pfp:'/images/logo.png',pers:'Curios 🔭',notita:'',embleme:[],niv:[],quest:0,zile:1,smaralde:0});
+randeaza();
+fetch('/api/cronica').then(r=>r.json()).then(d=>{if(d.membri&&d.membri.length){membri=d.membri.map(m=>({nume:m.nume,pfp:m.avatar,pers:m.personalitate,notita:m.notita?'„'+m.notita+'”':'',embleme:(m.embleme||[]).slice(0,4).map(e=>e.id),niv:(m.embleme||[]).slice(0,4).map(e=>[e.nivel,e.xp]),quest:m.serie,zile:m.zileActive,smaralde:m.smaralde,questActiv:m.questActiv,questCompletatAzi:m.questCompletatAzi,durataCompletare:m.durataCompletare}));if(location.search.includes('preview'))membri.push({nume:'Test',pfp:'/images/logo.png',pers:'Curios 🔭',notita:'',embleme:[],niv:[],quest:0,zile:1,smaralde:0});randeaza();const l=document.getElementById('lista');if(l)l.innerHTML=membri.map(m=>rand({nume:m.nume,pers:m.pers,zile:m.zile})).join('');}}).catch(()=>{});
+const restul=[
+{nume:'Serendipity',pers:'Retras 🕯️',zile:61},{nume:'Ara',pers:'Curios 🔭',zile:54},
+{nume:'Darius',pers:'Vorbăreț 💬',zile:47},{nume:'Denisa',pers:'Liniștit 🌙',zile:39},
+{nume:'Maria',pers:'Personalitate originală',zile:33},{nume:'Vale',pers:'Retras 🕯️',zile:28},
+{nume:'Corina',pers:'Curios 🔭',zile:21},{nume:'Lucifer',pers:'Personalitate originală',zile:14}];
+document.querySelector('main').insertAdjacentHTML('beforeend',`
+<section style="margin-top:36px;background:linear-gradient(160deg,rgba(28,26,18,.9),rgba(16,16,20,.88) 45%,rgba(8,22,30,.9));backdrop-filter:blur(10px) brightness(1.15);border:1px solid rgba(255,215,0,.35);border-radius:22px;padding:26px"><h2 style="color:#FFD700;font-size:26px;margin-bottom:6px">Toate paginile</h2>
+<p style="color:#b9b9b2;margin-bottom:16px">Caută un membru după nume.</p>
+<input id="cauta" placeholder="Caută în Cronică..." style="width:100%;max-width:420px;padding:12px 16px;border-radius:999px;border:1px solid rgba(255,215,0,.4);background:rgba(255,255,255,.04);color:#e8e8e3;font-size:15px;outline:none">
+<div id="lista" style="margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px"></div></section>`);
+const lista=document.getElementById('lista');
+const rand=m=>`<div class="card" onclick="location.href='/cronica/'+encodeURIComponent('${m.nume}')" style="padding:14px 18px;display:flex;align-items:center;gap:12px;cursor:pointer"><b>${m.nume}</b><span class="pastila">${m.pers}</span><span style="margin-left:auto;color:#b9b9b2">${m.zile} zile active ›</span></div>`;
+lista.innerHTML=membri.map(m=>rand({nume:m.nume,pers:m.pers,zile:m.zile})).join('');
+document.getElementById('cauta').addEventListener('input',e=>{const q=e.target.value.toLowerCase();lista.innerHTML=membri.filter(m=>m.nume.toLowerCase().includes(q)).map(m=>rand({nume:m.nume,pers:m.pers,zile:m.zile})).join('')||'<p style="color:#b9b9b2">Niciun membru găsit.</p>'});
+
+</script>
+<script>
+function tick(){document.querySelectorAll('.durata-live').forEach(el=>{const s=Math.max(0,Math.floor((Date.now()-Number(el.dataset.inceput))/1000));el.textContent=Math.floor(s/60)+' min '+(s%60)+' s';});}
+setInterval(tick,1000);tick();
+</script>
+<script>
+function flacari(){document.querySelectorAll('.rand.flacara').forEach(el=>{if(el.querySelector('canvas'))return;const c=document.createElement('canvas');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.95';el.appendChild(c);const x=c.getContext('2d');let p=[];function size(){c.width=el.offsetWidth;c.height=el.offsetHeight}size();function tick(){x.clearRect(0,0,c.width,c.height);for(let i=0;i<2;i++)p.push({x:Math.random()<.7?Math.random()*c.width:(Math.random()<.5?4:c.width-4),y:c.height,vx:(Math.random()-.5)*.7,vy:-.6-Math.random()*.9,r:12+Math.random()*16,l:1});p=p.filter(q=>q.l>0);p.forEach(q=>{q.x+=q.vx+Math.sin(Date.now()/90+q.y)*.4;q.y+=q.vy;q.r*=.97;q.l-=.015;const g=x.createRadialGradient(q.x,q.y,0,q.x,q.y,q.r);const cul=el.classList.contains('top2')?['220,220,230','160,160,175','90,90,105']:el.classList.contains('top3')?['255,200,150','205,127,50','140,80,30']:['255,243,160','255,150,0','255,60,0'];g.addColorStop(0,'rgba('+cul[0]+','+q.l+')');g.addColorStop(.45,'rgba('+cul[1]+','+(q.l*.9)+')');g.addColorStop(1,'rgba('+cul[2]+',0)');x.fillStyle=g;x.beginPath();x.moveTo(q.x,q.y-q.r*2.2);x.bezierCurveTo(q.x+q.r*.9,q.y-q.r*.8,q.x+q.r*.6,q.y+q.r*.4,q.x,q.y+q.r);x.bezierCurveTo(q.x-q.r*.7,q.y+q.r*.2,q.x-q.r*.8,q.y-q.r*.9,q.x,q.y-q.r*2.2);x.fill()});requestAnimationFrame(tick)}tick()})}
+setInterval(flacari,800);flacari();
+</script>
+</body>
+</html>

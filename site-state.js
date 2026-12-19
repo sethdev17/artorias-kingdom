@@ -14,6 +14,10 @@
   var isBackendOrigin =
     host === "localhost" ||
     host === "127.0.0.1" ||
+    /^192\.168\./.test(host) ||
+    /^10\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host) ||
     /\.onrender\.com$/i.test(host);
 
   var API_BASE = isBackendOrigin ? "" : "https://artorias-kingdom.onrender.com";

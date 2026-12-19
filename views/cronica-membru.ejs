@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <title><%= membru.nume %> — Cronica lui Saber</title>
+  <%- include('partials/head') %>
+  <script src="/logic.js" defer></script>
+  <style>
+    .membru-wrap{max-width:980px;margin:0 auto;padding:140px 20px 70px;position:relative;z-index:2}
+    .inapoi{color:#FFD700;font-weight:800;text-decoration:none}
+    .membru-card{margin-top:18px;background:linear-gradient(160deg,rgba(28,26,18,.9),rgba(16,16,20,.88) 45%,rgba(8,22,30,.9));backdrop-filter:blur(10px) brightness(1.15);border:1px solid rgba(255,215,0,.4);border-radius:24px;padding:30px;position:relative;box-shadow:0 18px 44px rgba(0,0,0,.5)}
+    .membru-rank{position:absolute;top:22px;right:26px;font-size:30px;font-weight:900;color:#FFD700}
+    .membru-cap{display:flex;gap:22px;align-items:center}
+    .membru-avatar{width:118px;height:118px;border-radius:50%;border:4px solid #FFD700;object-fit:cover;box-shadow:0 0 0 6px rgba(255,215,0,.15)}
+    .membru-nume{font-size:44px;font-weight:900;margin:0}
+    .pastila{display:inline-block;margin-top:8px;padding:4px 14px;border-radius:999px;font-weight:700;background:rgba(255,215,0,.14);color:#FFD700;border:1px solid rgba(255,215,0,.45)}
+    .membru-meta{color:#c9c9c1;margin-top:10px}
+    .notita{font-style:italic;font-size:19px;margin:22px 0}
+    .embleme{margin-top:26px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+    @media(max-width:700px){.membru-nume{font-size:28px}.embleme{grid-template-columns:repeat(2,1fr)}.membru-cap{flex-direction:column;text-align:center}}
+    .emb-card{text-align:center;border:1px solid rgba(255,215,0,.3);border-radius:18px;padding:18px 10px;background:rgba(255,255,255,.03)}
+    .emb-card img{width:70px;height:70px;padding:4px;box-sizing:border-box;object-fit:contain}
+    .emb-card .niv{color:#FFD700;font-weight:800;margin-top:8px}
+    .emb-card .xp{color:#a9a9a1;font-size:13px}
+    .stats{display:flex;gap:26px;flex-wrap:wrap;margin:26px 0;color:#c9c9c1}
+    .stats img{width:20px;vertical-align:-4px;margin-right:6px}
+    .btn{display:inline-block;background:linear-gradient(45deg,#00b7eb,#66d9ff);color:#06222e;font-weight:800;border-radius:999px;padding:14px 28px;text-decoration:none}
+  </style>
+</head>
+<body class="kingdom">
+  <%- include('partials/header') %>
+  <main class="membru-wrap">
+    <a class="inapoi" href="/cronica">‹ Înapoi la Cronică</a>
+    <article class="membru-card">
+      <div class="membru-rank">#<%= membru.rang %></div>
+      <div class="membru-cap">
+        <img class="membru-avatar" src="<%= membru.avatar %>" alt="">
+        <div>
+          <h1 class="membru-nume"><%= membru.nume %></h1>
+          <span class="pastila"><%= membru.personalitate %></span>
+          <p class="membru-meta">În Regat din <%= membru.din %> · <%= membru.zileActive %> zile active</p>
+        </div>
+      </div>
+      <% if(membru.notita){ %><p class="notita">„<%= membru.notita %>”</p><% } %>
+      <div class="embleme">
+        <% membru.embleme.forEach(function(e){ %>
+        <div class="emb-card"><img src="/images/embleme/<%= e.id %>.png" alt=""><div><strong><%= e.nume %></strong></div><div class="niv">Nivel <%= e.nivel %></div><div class="xp"><%= e.xp %> XP</div></div>
+        <% }) %>
+      </div>
+      <div class="stats">
+        <span><img src="/images/emoji/sabie.png">Serie questuri <strong><%= membru.serie %> zile</strong></span>
+        <span><img src="/images/emoji/calendar.svg">Zile active <strong><%= membru.zileActive %></strong></span>
+        <span><img src="/images/emoji/flacara.png">Serie de scris <strong><%= membru.serieScris %> zile</strong></span>
+        <span><img src="/images/emoji/smarald.png"><strong><%= membru.smaralde %></strong> smaralde de zahăr</span>
+      </div>
+    </article>
+  </main>
+  <%- include('partials/footer') %>
+<script>
+fetch('/api/cronica').then(r=>r.json()).then(d=>{
+ const nume=decodeURIComponent(location.pathname.split('/').pop());
+ const m=(d.membri||[]).find(x=>x.nume===nume);
+ if(!m)return;
+ document.querySelector('.membru-rank').textContent='#'+m.rang;
+ document.querySelector('.membru-avatar').src=m.avatar;
+ document.querySelector('.pastila').textContent=m.personalitate;
+ document.querySelector('.membru-meta').textContent='În Regat din '+m.din+' · '+m.zileActive+' zile active';
+ const st=document.createElement('p');
+ st.style.cssText='font-weight:700;margin:10px 0';
+ if(m.questCompletatAzi){st.style.color='#FFD700';st.innerHTML='✔️ A completat questul de astăzi.'+(m.durataCompletare!=null?'<br><span style="color:#b9b9b2;font-weight:400">Durata de completare: '+m.durataCompletare+' min</span>':'');}
+ else if(m.questActiv){st.style.color='#7CFC9A';st.innerHTML='⚔️ În quest: '+m.questActiv.titlu+' · de <span class="durata-live" data-inceput="'+m.questActiv.inceput+'"></span>';}
+ if(st.textContent||st.innerHTML)document.querySelector('.membru-meta').after(st);
+ const n=document.querySelector('.notita');if(n)n.textContent=m.notita?'„'+m.notita+'”':'';
+ const NUME={'poarta-deschisa':'Poarta Deschisă','mana-de-ajutor':'Mâna de Ajutor','glasul-regatului':'Vocea Curții','pazitorul-regulilor':'Păzitorul Regulilor','prietenul-animalutelor':'Prietenul Animaluțelor','exploratorul-regatului':'Călătorul Curios','inima-regatului':'Inima lui Regatului','steaua-seriei':'Steaua Seriei','cinefilul-regatului':'Cinefilul','melomanul-regatului':'Melomanul','otaku-regatului':'Otaku','serialistul-regatului':'Serialistul','copilul-regatului':'Copilul din tine','sufletul-regatului':'Suflet deschis','tech-regatului':'Tech guy','inteleptul-regatului':'Înțeleptul'};
+ document.querySelector('.stats').innerHTML="<span><img src='/images/emoji/sabie.png'>Serie questuri <strong>"+m.serie+" zile</strong></span><span><img src='/images/emoji/calendar.svg'>Zile active <strong>"+m.zileActive+"</strong></span><span><img src='/images/emoji/flacara.png'>Serie de scris <strong>"+m.serieScris+" zile</strong></span><span><img src='/images/emoji/smarald.png'><strong>"+m.smaralde+"</strong> smaralde de zahăr</span>";
+ document.querySelector('.embleme').innerHTML=(m.embleme||[]).slice(0,8).map(e=>"<div class='emb-card'><img src='/images/embleme/"+e.id+".png?v=9' style='"+(e.nivel?'':'filter:grayscale(1) brightness(.6)')+"'><div><strong>"+(NUME[e.id]||e.id)+"</strong></div><div class='niv'>"+(e.nivel?'Nivel '+e.nivel:'🔒 Blocată')+"</div><div class='xp'>"+e.xp+" XP</div></div>").join('');
+}).catch(()=>{});
+</script>
+<script>
+function tick(){document.querySelectorAll('.durata-live').forEach(el=>{const s=Math.max(0,Math.floor((Date.now()-Number(el.dataset.inceput))/1000));el.textContent=Math.floor(s/60)+' min '+(s%60)+' s';});}
+setInterval(tick,1000);tick();
+</script>
+</body>
+</html>
