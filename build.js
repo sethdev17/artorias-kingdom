@@ -197,4 +197,4 @@ if (!commandsHtml.includes("commands-grid")) {
 
 console.log("\n🚀 Build complet! Fișiere în /dist");
 
-fs.writeFileSync(path.join(OUT, '_redirects'), '/cronica/:nume /cronica-membru.html?nume=:nume 200'+String.fromCharCode(10));
+fs.writeFileSync(path.join(OUT, '_redirects'), '/cronica/:nume /cronica-membru/?nume=:nume 200'+String.fromCharCode(10));
