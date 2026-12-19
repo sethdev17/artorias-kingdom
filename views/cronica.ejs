@@ -95,7 +95,7 @@ function randeaza(){document.getElementById('grila').innerHTML=[...membri].sort(
 <div class="stats"><span><img class='ico' src='/images/emoji/sabie.png'>Serie questuri <b>${m.quest} zile</b></span><span><img class='ico' src='/images/emoji/calendar.svg'>Zile active <b>${m.zile}</b></span><span><img class='ico' src='/images/emoji/smarald.png'><b>${m.smaralde}</b></span></div>
 </article>`).join('');
 document.getElementById('top').innerHTML=[...membri].sort((a,b)=>b.zile-a.zile).map((m,i)=>`
-<div class="rand ${i<3?'top'+(i+1):''} ${i<3?'flacara':''}" style="cursor:pointer" onclick="location.href='/cronica/'+encodeURIComponent('${m.nume}')"><span class="pozitie">${i+1}</span><img class="mini" src="${m.pfp}" alt=""><img src="${m.pfp}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #FFD700"><b>${m.nume}</b><span class="zile">${m.zile} zile <img class='ico' src='/images/emoji/flacara.png'></span></div>`).join('');
+<div class="rand ${i<3?'top'+(i+1):''} ${i<3?'flacara':''}" style="cursor:pointer" onclick="location.href='/cronica/'+encodeURIComponent('${m.nume}')"><span class="pozitie">${i+1}</span><img class="mini" src="${m.pfp}" alt=""><b>${m.nume}</b><span class="zile">${m.zile} zile <img class='ico' src='/images/emoji/flacara.png'></span></div>`).join('');
 
 }
 if(location.search.includes('preview'))membri.push({nume:'Test',pfp:'/images/logo.png',pers:'Curios 🔭',notita:'',embleme:[],niv:[],quest:0,zile:1,smaralde:0});
