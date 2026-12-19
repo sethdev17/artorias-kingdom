@@ -95,12 +95,12 @@ function randeaza(){document.getElementById('grila').innerHTML=[...membri].sort(
 <div class="stats"><span><img class='ico' src='/images/emoji/sabie.png'>Serie questuri <b>${m.quest} zile</b></span><span><img class='ico' src='/images/emoji/calendar.svg'>Zile active <b>${m.zile}</b></span><span><img class='ico' src='/images/emoji/smarald.png'><b>${m.smaralde}</b></span></div>
 </article>`).join('');
 document.getElementById('top').innerHTML=[...membri].sort((a,b)=>b.zile-a.zile).map((m,i)=>`
-<div class="rand ${i<3?'top'+(i+1):''} ${i<3?'flacara':''}" style="cursor:pointer" onclick="location.href='/cronica/'+encodeURIComponent('${m.nume}')"><span class="pozitie">${i+1}</span><img class="mini" src="${m.pfp}" alt=""><b>${m.nume}</b><span class="zile">${m.zile} zile <img class='ico' src='/images/emoji/flacara.png'></span></div>`).join('');
+<div class="rand ${i<3?'top'+(i+1):''} ${i<3?'flacara':''}" style="cursor:pointer" onclick="location.href='/cronica/'+encodeURIComponent('${m.nume}')"><span class="pozitie">${i+1}</span><img class="mini" src="${m.pfp}" alt=""><img src="${m.pfp}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #FFD700"><b>${m.nume}</b><span class="zile">${m.zile} zile <img class='ico' src='/images/emoji/flacara.png'></span></div>`).join('');
 
 }
 if(location.search.includes('preview'))membri.push({nume:'Test',pfp:'/images/logo.png',pers:'Curios 🔭',notita:'',embleme:[],niv:[],quest:0,zile:1,smaralde:0});
 randeaza();
-fetch((location.hostname.includes('onrender')||location.hostname==='localhost'||location.hostname.startsWith('192.168')?'':'https://artorias-kingdom.onrender.com')+'/api/cronica').then(r=>r.json()).then(d=>{if(d.membri&&d.membri.length){membri=d.membri.map(m=>({nume:m.nume,pfp:m.avatar,pers:m.personalitate,notita:m.notita?'„'+m.notita+'”':'',embleme:(m.embleme||[]).slice(0,4).map(e=>e.id),niv:(m.embleme||[]).slice(0,4).map(e=>[e.nivel,e.xp]),quest:m.serie,zile:m.zileActive,smaralde:m.smaralde,questActiv:m.questActiv,questCompletatAzi:m.questCompletatAzi,durataCompletare:m.durataCompletare}));if(location.search.includes('preview'))membri.push({nume:'Test',pfp:'/images/logo.png',pers:'Curios 🔭',notita:'',embleme:[],niv:[],quest:0,zile:1,smaralde:0});randeaza();const l=document.getElementById('lista');if(l)l.innerHTML=membri.map(m=>rand({nume:m.nume,pers:m.pers,zile:m.zile})).join('');}}).catch(()=>{});
+fetch((location.hostname.includes('onrender')||location.hostname==='localhost'||location.hostname.startsWith('192.168')?'':'https://artorias-kingdom.onrender.com')+'/api/cronica').then(r=>r.json()).then(d=>{if(d.membri&&d.membri.length){membri=d.membri.map(m=>({nume:m.nume,pfp:m.avatar,pers:m.personalitate,notita:m.notita?'„'+m.notita+'”':'',embleme:(m.embleme||[]).slice(0,4).map(e=>e.id),niv:(m.embleme||[]).slice(0,4).map(e=>[e.nivel,e.xp]),quest:m.serie,zile:m.zileActive,smaralde:m.smaralde,questActiv:m.questActiv,questCompletatAzi:m.questCompletatAzi,durataCompletare:m.durataCompletare}));if(location.search.includes('preview'))membri.push({nume:'Test',pfp:'/images/logo.png',pers:'Curios 🔭',notita:'',embleme:[],niv:[],quest:0,zile:1,smaralde:0});randeaza();const l=document.getElementById('lista');if(l)l.innerHTML=membri.map(m=>rand({nume:m.nume,pfp:m.pfp,pers:m.pers,zile:m.zile})).join('');}}).catch(()=>{});
 const restul=[
 {nume:'Serendipity',pers:'Retras 🕯️',zile:61},{nume:'Ara',pers:'Curios 🔭',zile:54},
 {nume:'Darius',pers:'Vorbăreț 💬',zile:47},{nume:'Denisa',pers:'Liniștit 🌙',zile:39},
@@ -112,9 +112,9 @@ document.querySelector('main').insertAdjacentHTML('beforeend',`
 <input id="cauta" placeholder="Caută în Cronică..." style="width:100%;max-width:420px;padding:12px 16px;border-radius:999px;border:1px solid rgba(255,215,0,.4);background:rgba(255,255,255,.04);color:#e8e8e3;font-size:15px;outline:none">
 <div id="lista" style="margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px"></div></section>`);
 const lista=document.getElementById('lista');
-const rand=m=>`<div class="card" onclick="location.href='/cronica/'+encodeURIComponent('${m.nume}')" style="padding:14px 18px;display:flex;align-items:center;gap:12px;cursor:pointer"><b>${m.nume}</b><span class="pastila">${m.pers}</span><span style="margin-left:auto;color:#b9b9b2">${m.zile} zile active ›</span></div>`;
-lista.innerHTML=membri.map(m=>rand({nume:m.nume,pers:m.pers,zile:m.zile})).join('');
-document.getElementById('cauta').addEventListener('input',e=>{const q=e.target.value.toLowerCase();lista.innerHTML=membri.filter(m=>m.nume.toLowerCase().includes(q)).map(m=>rand({nume:m.nume,pers:m.pers,zile:m.zile})).join('')||'<p style="color:#b9b9b2">Niciun membru găsit.</p>'});
+const rand=m=>`<div class="card" onclick="location.href='/cronica/'+encodeURIComponent('${m.nume}')" style="padding:14px 18px;display:flex;align-items:center;gap:12px;cursor:pointer"><img src="${m.pfp}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #FFD700"><b>${m.nume}</b><span class="pastila">${m.pers}</span><span style="margin-left:auto;color:#b9b9b2">${m.zile} zile active ›</span></div>`;
+lista.innerHTML=membri.map(m=>rand({nume:m.nume,pfp:m.pfp,pers:m.pers,zile:m.zile})).join('');
+document.getElementById('cauta').addEventListener('input',e=>{const q=e.target.value.toLowerCase();lista.innerHTML=membri.filter(m=>m.nume.toLowerCase().includes(q)).map(m=>rand({nume:m.nume,pfp:m.pfp,pers:m.pers,zile:m.zile})).join('')||'<p style="color:#b9b9b2">Niciun membru găsit.</p>'});
 
 </script>
 <script>
