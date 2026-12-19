@@ -56,7 +56,7 @@
   </main>
   <%- include('partials/footer') %>
 <script>
-fetch('/api/cronica').then(r=>r.json()).then(d=>{
+fetch((location.hostname.includes('onrender')||location.hostname==='localhost'||location.hostname.startsWith('192.168')?'':'https://artorias-kingdom.onrender.com')+'/api/cronica').then(r=>r.json()).then(d=>{
  const nume=decodeURIComponent(location.pathname.split('/').pop());
  const m=(d.membri||[]).find(x=>x.nume===nume);
  if(!m)return;
