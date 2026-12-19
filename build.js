@@ -78,6 +78,7 @@ const PAGES = [
   { view: "contact", file: "contact.html", currentPage: "/contact" },
   { view: "comenzi-saber", file: "comenzi-saber.html", currentPage: "/comenzi-saber" },
   { view: "termeni", file: "termeni.html", currentPage: "/termeni" },
+  { view: "cronica", file: "cronica.html", currentPage: "/cronica" },
 ];
 
 function writePage(html, target) {
