@@ -57,7 +57,7 @@
   <%- include('partials/footer') %>
 <script>
 fetch((location.hostname.includes('onrender')||location.hostname==='localhost'||location.hostname.startsWith('192.168')?'':'https://artorias-kingdom.onrender.com')+'/api/cronica').then(r=>r.json()).then(d=>{
- const nume=decodeURIComponent(location.pathname.split('/').pop());
+ const nume=decodeURIComponent(new URLSearchParams(location.search).get('nume')||location.pathname.split('/').pop());
  const m=(d.membri||[]).find(x=>x.nume===nume);
  if(!m)return;
  document.querySelector('.membru-rank').textContent='#'+m.rang;
