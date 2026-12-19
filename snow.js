@@ -376,6 +376,7 @@
   function start(newMode) {
     if (mode === newMode) return;
     mode = newMode;
+    savePreference(mode);
     if (mode === "off") {
       stop();
       return;
@@ -412,6 +413,7 @@
 
   function stop() {
     mode = "off";
+    savePreference(mode);
     if (rafId !== null) {
       window.cancelAnimationFrame(rafId);
       rafId = null;
@@ -453,7 +455,133 @@
     button.classList.toggle("is-halloween", mode === "halloween");
     // Pe tema de Halloween, butonul arată fancy și când efectul e oprit.
     button.classList.toggle("is-halloween-theme", currentTheme === "halloween");
+    button.classList.toggle("is-craciun-theme", currentTheme === "craciun");
   }
+
+
+  // --- Ghirlanda de globuri sub banner + panoul de setări ---
+  var garlandEl = null;
+  var panelEl = null;
+  var GARLAND = {
+    craciun: { wire: "#2e5d33", colors: ["#e63946", "#FFD700", "#4361ee", "#f72585", "#ff9f1c"], special: ["brad"] },
+    halloween: { wire: "#3a2a1a", colors: ["#ff7b00", "#ffb703", "#9d4edd", "#ff5400", "#ffd60a"], special: ["dovleac", "fantoma"] },
+  };
+  var SPECIAL_SVG = {
+    brad: "<svg width='34' height='42' viewBox='0 0 34 42'><path d='M17 2 L26 16 H21 L29 28 H5 L13 16 H8 Z' fill='#1e7a3c' stroke='#2ecc71' stroke-width='1.5'/><rect x='14' y='28' width='6' height='6' fill='#7a4a21'/><circle cx='17' cy='12' r='2.4' fill='#FFD700'/><circle cx='12' cy='21' r='2.2' fill='#e63946'/><circle cx='22' cy='21' r='2.2' fill='#4361ee'/><circle cx='17' cy='25' r='2.2' fill='#f72585'/></svg>",
+    dovleac: "<svg width='38' height='34' viewBox='0 0 38 34'><ellipse cx='19' cy='19' rx='16' ry='13' fill='#e86a00' stroke='#ffb703' stroke-width='1.5'/><path d='M19 6 q2-5 6-5' stroke='#2e7d32' stroke-width='3' fill='none'/><path d='M11 15 l4 4 h-8 Z M27 15 l4 4 h-8 Z' fill='#2b1600'/><path d='M10 24 q9 6 18 0 l-3 4 h-4 l-2-3 -2 3 h-4 Z' fill='#2b1600'/></svg>",
+    fantoma: "<svg width='34' height='40' viewBox='0 0 34 40'><path d='M5 36 V18 a12 12 0 0 1 24 0 V36 l-6-5 -6 5 -6-5 Z' fill='#f4f1ff' stroke='#cdb4ff' stroke-width='1.5'/><circle cx='12' cy='17' r='2.6' fill='#241b3a'/><circle cx='22' cy='17' r='2.6' fill='#241b3a'/><ellipse cx='17' cy='24' rx='3' ry='4' fill='#241b3a'/></svg>",
+  };
+  var SPECIAL_GLOW = { brad: "#2ecc71", dovleac: "#ff7b00", fantoma: "#cdb4ff" };
+
+  function garlandOn() {
+    try { return window.localStorage.getItem("ak_garland") !== "off"; } catch (e) { return true; }
+  }
+  function garlandAnim() {
+    try { return window.localStorage.getItem("ak_garland_anim") || "automat"; } catch (e) { return "automat"; }
+  }
+
+  function buildGarland() {
+    removeGarland();
+    var cfg = GARLAND[currentTheme];
+    if (!cfg || !garlandOn()) return;
+    garlandEl = document.createElement("div");
+    garlandEl.className = "ak-garland";
+    garlandEl.setAttribute("aria-hidden", "true");
+    var html = "<svg viewBox='0 0 1280 120' preserveAspectRatio='none'><path d='M0,6 Q160,42 320,16 T640,16 T960,16 T1280,6' fill='none' stroke='" + cfg.wire + "' stroke-width='4'/></svg>";
+    var total = window.innerWidth < 768 ? 13 : 26;
+    for (var i = 0; i < total; i++) {
+      var x = total === 1 ? 0.5 : i / (total - 1), y = 8 + Math.sin(x * Math.PI * 4) * 10 + 6;
+      var delay = (i % 7) * 0.28 + "s," + (i % 5) * 0.4 + "s";
+      if (i % 5 === 2) {
+        var sp = cfg.special[Math.floor(i / 5) % cfg.special.length];
+        html += "<div class='ak-glob ak-special' style='left:" + x * 100 + "%;top:" + (y - 4) + "px;filter:drop-shadow(0 0 12px " + SPECIAL_GLOW[sp] + ");animation-delay:" + delay + "'>" + SPECIAL_SVG[sp] + "</div>";
+      } else {
+        var s = (window.innerWidth < 768 ? 15 : 20) + ((i * 7) % 8), c = cfg.colors[i % cfg.colors.length];
+        html += "<div class='ak-glob' style='left:" + x * 100 + "%;top:" + y + "px;width:" + s + "px;height:" + s + "px;background:radial-gradient(circle at 35% 30%,#fff8," + c + " 55%);box-shadow:0 0 18px " + c + ";animation-delay:" + delay + "'></div>";
+      }
+    }
+    garlandEl.innerHTML = html;
+    document.body.appendChild(garlandEl);
+    applyGarlandAnim(garlandAnim());
+  }
+
+  function removeGarland() {
+    if (garlandEl) { garlandEl.remove(); garlandEl = null; }
+  }
+
+  function applyGarlandAnim(mod) {
+    if (!garlandEl) return;
+    var globs = garlandEl.querySelectorAll(".ak-glob");
+    globs.forEach(function (g, i) {
+      if (mod === "oprit") g.style.animation = "none";
+      else if (mod === "clipire") g.style.animation = "ak-clipire 1.1s ease-in-out " + i * 0.12 + "s infinite alternate";
+      else if (mod === "val") g.style.animation = "ak-legan 1.6s ease-in-out " + i * 0.14 + "s infinite alternate, ak-clipire 1.6s ease-in-out " + i * 0.14 + "s infinite alternate";
+      else if (mod === "respiratie") g.style.animation = "ak-clipire 3.2s ease-in-out infinite alternate";
+      else g.style.animation = "";
+    });
+  }
+
+  var garlandModes = ["clipire", "val", "respiratie"], garlandMi = 0;
+  setInterval(function () {
+    if (garlandEl && garlandAnim() === "automat") { applyGarlandAnim(garlandModes[garlandMi % 3]); garlandMi++; }
+  }, 8000);
+
+  function buildPanel() {
+    removePanel();
+    panelEl = document.createElement("div");
+    panelEl.className = "ak-effects-panel";
+    var craciun = currentTheme === "craciun";
+    panelEl.innerHTML =
+      (craciun
+        ? "<label>Ninsoare <input type='checkbox' id='ak-opt-snow'></label>" +
+          "<label>Viscol <input type='checkbox' id='ak-opt-blizzard'></label>"
+        : "<label>Efect Halloween <input type='checkbox' id='ak-opt-halloween'></label>") +
+      "<label>Globuri <input type='checkbox' id='ak-opt-garland'></label>" +
+      "<label>Animație <select id='ak-opt-anim'>" +
+      "<option value='automat'>Automată</option><option value='clipire'>Clipire</option>" +
+      "<option value='val'>Val</option><option value='respiratie'>Respirație</option>" +
+      "<option value='oprit'>Oprită</option></select></label>";
+    document.body.appendChild(panelEl);
+    var q = function (id) { return panelEl.querySelector(id); };
+    if (craciun) {
+      q("#ak-opt-snow").checked = mode === "snow" || mode === "blizzard";
+      q("#ak-opt-blizzard").checked = mode === "blizzard";
+      q("#ak-opt-snow").addEventListener("change", function (e) {
+        if (e.target.checked) start(q("#ak-opt-blizzard").checked ? "blizzard" : "snow"); else stop();
+      });
+      q("#ak-opt-blizzard").addEventListener("change", function (e) {
+        if (e.target.checked) { q("#ak-opt-snow").checked = true; start("blizzard"); }
+        else if (q("#ak-opt-snow").checked) start("snow");
+      });
+    } else {
+      q("#ak-opt-halloween").checked = mode === "halloween";
+      q("#ak-opt-halloween").addEventListener("change", function (e) {
+        if (e.target.checked) start("halloween"); else stop();
+      });
+    }
+    q("#ak-opt-garland").checked = garlandOn();
+    q("#ak-opt-garland").addEventListener("change", function (e) {
+      try { window.localStorage.setItem("ak_garland", e.target.checked ? "on" : "off"); } catch (err) {}
+      buildGarland();
+    });
+    q("#ak-opt-anim").value = garlandAnim();
+    q("#ak-opt-anim").addEventListener("change", function (e) {
+      try { window.localStorage.setItem("ak_garland_anim", e.target.value); } catch (err) {}
+      applyGarlandAnim(e.target.value);
+    });
+  }
+
+  function removePanel() {
+    if (panelEl) { panelEl.remove(); panelEl = null; }
+  }
+
+  function togglePanel() {
+    if (panelEl) removePanel(); else buildPanel();
+  }
+
+  document.addEventListener("click", function (e) {
+    if (panelEl && !panelEl.contains(e.target) && e.target !== button) removePanel();
+  });
 
   function buildButton() {
     button = document.createElement("button");
@@ -463,7 +591,7 @@
     button.setAttribute("aria-pressed", "false");
     button.setAttribute("aria-label", "Pornește ninsoarea");
     button.innerHTML = "&#10052;";
-    button.addEventListener("click", nextMode);
+    button.addEventListener("click", function () { hideHint(); togglePanel(); });
     document.body.appendChild(button);
     updateButton();
   }
@@ -525,12 +653,16 @@
     // Tema normală: niciun buton, niciun efect.
     if (modes.length === 0) {
       stop();
+      removeGarland();
+      removePanel();
       removeButton();
       removeHint();
       removeCanvas();
       return;
     }
 
+    buildGarland();
+    removePanel();
     if (!canvas) buildCanvas();
     if (!button) buildButton();
     if (!hint) buildHint();
@@ -557,7 +689,16 @@
     }
   }
 
+  function buildBackground() {
+    if (document.querySelector(".ak-bg")) return;
+    var bg = document.createElement("div");
+    bg.className = "ak-bg";
+    bg.setAttribute("aria-hidden", "true");
+    document.body.prepend(bg);
+  }
+
   function init() {
+    buildBackground();
     window.addEventListener("resize", function () {
       if (mode !== "off") resize();
     });

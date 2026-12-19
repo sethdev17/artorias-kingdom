@@ -235,6 +235,7 @@ const THEME_ASSETS = {
     pcBg2: "/images/pc-bg-2.png",
     phBg1: "/images/ph-bg-1.png",
     phBg2: "/images/ph-bg-2.png",
+    bg: "/images/bg-normal.webp",
   },
   craciun: {
     logo: "/images/ak-craciun.png",
@@ -243,6 +244,7 @@ const THEME_ASSETS = {
     pcBg2: "/images/pc-bg-2-v2.png",
     phBg1: "/images/ph-bg-1-v2.png",
     phBg2: "/images/ph-bg-2-v2.png",
+    bg: "/images/bg-craciun.webp",
   },
   halloween: {
     logo: "/images/ak-halloween.png",
@@ -251,6 +253,7 @@ const THEME_ASSETS = {
     pcBg2: "/images/pc-bg-2-v3.png",
     phBg1: "/images/ph-bg-1-v3.png",
     phBg2: "/images/ph-bg-2-v3.png",
+    bg: "/images/bg-halloween.webp",
   },
 };
 
@@ -331,10 +334,16 @@ export function getThemeAssets() {
  */
 export function getThemeCss() {
   const assets = getThemeAssets();
-  if (assets.name === "normal") return "";
   return [
+    `html { background: #141414; } body.kingdom { background-color: transparent; }`,
+    // Fundalul real al temei, pe tot ecranul, întunecat ca textul să se citească.
+    // Caracterele temei stau peste fundal, în același strat fix.
+    // .ak-bg e stilizat complet aici, inline, nu doar în main.css: telefoanele
+    // țin main.css/snow.js vechi în cache, dar HTML-ul și stilul temei vin
+    // proaspete, deci fundalul apare și fără ștergerea cache-ului.
+    `body.kingdom::before { content: ""; position: fixed; inset: 0; z-index: -1; background-image: url('${assets.pcBg1}'), url('${assets.pcBg2}'); background-position: top left, bottom right; background-size: 20%, 30%; background-repeat: no-repeat; } .ak-bg { position: fixed; inset: 0; z-index: -2; background-image: url('${assets.bg}'); background-position: center; background-size: cover; background-repeat: no-repeat; filter: brightness(.8); pointer-events: none; }`,
     `@media (min-width: 768px) { body.kingdom { background-image: url('${assets.pcBg1}'), url('${assets.pcBg2}'); } }`,
-    `@media (max-width: 767px) { body.kingdom::before { background-image: url('${assets.phBg1}'); } body.kingdom::after { background-image: url('${assets.phBg2}'); } }`,
+    `@media (max-width: 767px) { body.kingdom::before { top: 0; margin-left: 0; opacity: 1; z-index: 1; background-image: url('${assets.phBg1}'); background-position: top left; background-size: 125px auto; background-position: top 175px left -8px; } body.kingdom.scrolled::before { opacity: 1; } body.kingdom::after { background-image: url('${assets.phBg2}'); background-position: bottom right; background-size: 140px auto; } }`,
   ].join("\n");
 }
 

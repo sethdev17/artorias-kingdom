@@ -335,6 +335,55 @@ app.get("/comenzi-saber", trackPage, (req, res) => {
   res.render("comenzi-saber", { currentPage: "/comenzi-saber" });
 });
 
+app.get("/cronica", trackPage, (req, res) => {
+  const membri = [
+    { nume: "Felie", avatar: "/images/pfp/felie.png", personalitate: "Curios 🔭", zileActive: 173, questuri: 90, serie: 21, smaralde: 512, notita: "Rămâne doar un vis...", embleme: [
+      { id: "inima-regatului", nume: "Inima lui Regatului", nivel: 4, xp: 920 },
+      { id: "otaku-regatului", nume: "Otaku", nivel: 3, xp: 540 },
+      { id: "mana-de-ajutor", nume: "Mâna de Ajutor", nivel: 2, xp: 260 },
+      { id: "inteleptul-regatului", nume: "Înțeleptul", nivel: 2, xp: 210 } ] },
+    { nume: "Seth", avatar: "/images/pfp/seth.png", personalitate: "Retras 🕯️", zileActive: 148, questuri: 80, serie: 12, smaralde: 340, notita: "", embleme: [
+      { id: "exploratorul-regatului", nume: "Călătorul Curios", nivel: 3, xp: 480 },
+      { id: "glasul-regatului", nume: "Vocea Curții", nivel: 2, xp: 300 } ] },
+    { nume: "Remin", avatar: "/images/pfp/remin.png", personalitate: "Liniștit 🌙", zileActive: 96, questuri: 50, serie: 8, smaralde: 210, notita: "", embleme: [
+      { id: "copilul-regatului", nume: "Copilul din tine", nivel: 2, xp: 190 } ] },
+    { nume: "Kazumi", avatar: "/images/pfp/kazumi.png", personalitate: "Vorbăreț 💬", zileActive: 74, questuri: 40, serie: 5, smaralde: 128, notita: "", embleme: [
+      { id: "melomanul-regatului", nume: "Melomanul", nivel: 1, xp: 80 } ] },
+  ];
+  res.render("cronica", { currentPage: "/cronica", membri });
+});
+
+app.get("/cronica/:nume", trackPage, (req, res) => {
+  const date = {
+    Felie: { rang: 1, avatar: "/images/pfp/felie.png", personalitate: "Curios 🔭", din: "3 martie 2024", zileActive: 173, serie: 21, serieScris: 14, smaralde: 512, notita: "Încerc toate comenzile o dată.", embleme: [
+      { id: "exploratorul-regatului", nume: "Călătorul Curios", nivel: 9, xp: 640 },
+      { id: "glasul-regatului", nume: "Vocea Curții", nivel: 8, xp: 520 },
+      { id: "serialistul-regatului", nume: "Serialistul", nivel: 6, xp: 380 },
+      { id: "copilul-regatului", nume: "Copilul din tine", nivel: 5, xp: 290 },
+      { id: "poarta-deschisa", nume: "Poarta Deschisă", nivel: 4, xp: 210 },
+      { id: "mana-de-ajutor", nume: "Mâna de Ajutor", nivel: 3, xp: 140 },
+      { id: "otaku-regatului", nume: "Otaku", nivel: 2, xp: 80 },
+      { id: "steaua-seriei", nume: "Steaua Seriei", nivel: 1, xp: 35 } ] },
+    Seth: { rang: 2, avatar: "/images/pfp/seth.png", personalitate: "Retras 🕯️", din: "12 ianuarie 2024", zileActive: 148, serie: 12, serieScris: 9, smaralde: 340, notita: "Rămâne doar un vis...", embleme: [
+      { id: "inima-regatului", nume: "Inima lui Regatului", nivel: 7, xp: 420 },
+      { id: "otaku-regatului", nume: "Otaku", nivel: 5, xp: 260 },
+      { id: "steaua-seriei", nume: "Steaua Seriei", nivel: 0, xp: 0 },
+      { id: "poarta-deschisa", nume: "Poarta Deschisă", nivel: 0, xp: 0 } ] },
+    Remin: { rang: 3, avatar: "/images/pfp/remin.png", personalitate: "Liniștit 🌙", din: "5 iunie 2024", zileActive: 96, serie: 8, serieScris: 6, smaralde: 210, notita: "Aici pentru anime și liniște.", embleme: [
+      { id: "poarta-deschisa", nume: "Poarta Deschisă", nivel: 6, xp: 350 },
+      { id: "mana-de-ajutor", nume: "Mâna de Ajutor", nivel: 4, xp: 180 },
+      { id: "cinefilul-regatului", nume: "Cinefilul", nivel: 3, xp: 120 },
+      { id: "melomanul-regatului", nume: "Melomanul", nivel: 0, xp: 0 } ] },
+    Kazumi: { rang: 4, avatar: "/images/pfp/kazumi.png", personalitate: "Vorbăreț 💬", din: "20 septembrie 2024", zileActive: 74, serie: 5, serieScris: 11, smaralde: 128, notita: "Salut pe toată lumea!", embleme: [
+      { id: "glasul-regatului", nume: "Vocea Curții", nivel: 5, xp: 240 },
+      { id: "poarta-deschisa", nume: "Poarta Deschisă", nivel: 4, xp: 170 },
+      { id: "sufletul-regatului", nume: "Suflet deschis", nivel: 0, xp: 0 },
+      { id: "inteleptul-regatului", nume: "Înțeleptul", nivel: 0, xp: 0 } ] },
+  };
+  const m = date[req.params.nume] || { rang: "-", avatar: "/images/pfp/seth.png", personalitate: "Personalitate originală", din: "—", zileActive: 0, serie: 0, serieScris: 0, smaralde: 0, notita: "", embleme: [] };
+  res.render("cronica-membru", { currentPage: "/cronica", membru: { nume: req.params.nume, ...m } });
+});
+
 app.get("/termeni", trackPage, (req, res) => {
   res.render("termeni", { currentPage: "/termeni" });
 });
@@ -378,6 +427,26 @@ app.get("/api/bot-stats", (req, res) => {
   const stats = getPublicBotStats();
   stats.saberPoll = mergeSaberPollView(stats.saberPoll);
   return res.json({ ok: true, ...stats });
+});
+
+
+// --- API: CRONICA LUI SABER (bot -> site, date reale) ---
+let cronicaData = { membri: [], updatedAt: null };
+try {
+  const raw = fs.readFileSync(path.join(__dirname, "data", "cronica.json"), "utf8");
+  cronicaData = JSON.parse(raw);
+} catch {}
+app.post("/api/cronica", botStatsLimiter, async (req, res) => {
+  const auth = verifyBotApiKey(req);
+  if (!auth.ok) return res.status(auth.reason === "unconfigured" ? 503 : 401).json({ ok: false, error: "Acces interzis." });
+  if (!Array.isArray(req.body?.membri)) return res.status(400).json({ ok: false, error: "Lipsesc membrii." });
+  cronicaData = { membri: req.body.membri.slice(0, 200), updatedAt: new Date().toISOString() };
+  try { fs.writeFileSync(path.join(__dirname, "data", "cronica.json"), JSON.stringify(cronicaData, null, 2)); } catch {}
+  return res.json({ ok: true, updatedAt: cronicaData.updatedAt, membri: cronicaData.membri.length });
+});
+app.get("/api/cronica", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  return res.json({ ok: true, ...cronicaData });
 });
 
 // --- API: FEEDBACK LIKE/DISLIKE (fără cont, un vot per browser) ---
