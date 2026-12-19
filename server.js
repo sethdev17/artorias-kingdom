@@ -380,7 +380,7 @@ app.get("/cronica/:nume", trackPage, (req, res) => {
       { id: "sufletul-regatului", nume: "Suflet deschis", nivel: 0, xp: 0 },
       { id: "inteleptul-regatului", nume: "Înțeleptul", nivel: 0, xp: 0 } ] },
   };
-  const m = date[req.params.nume] || { rang: "-", avatar: "/images/pfp/seth.png", personalitate: "Personalitate originală", din: "—", zileActive: 0, serie: 0, serieScris: 0, smaralde: 0, notita: "", embleme: [] };
+  const real=(cronicaData.membri||[]).find(x=>x.nume===req.params.nume); const m = real || date[req.params.nume] || { rang: "-", avatar: "/images/pfp/seth.png", personalitate: "Personalitate originală", din: "—", zileActive: 0, serie: 0, serieScris: 0, smaralde: 0, notita: "", embleme: [] };
   res.render("cronica-membru", { currentPage: "/cronica", membru: { nume: req.params.nume, ...m } });
 });
 
