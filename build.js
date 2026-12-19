@@ -79,6 +79,7 @@ const PAGES = [
   { view: "comenzi-saber", file: "comenzi-saber.html", currentPage: "/comenzi-saber" },
   { view: "termeni", file: "termeni.html", currentPage: "/termeni" },
   { view: "cronica", file: "cronica.html", currentPage: "/cronica" },
+  { view: "cronica-membru", file: "cronica-membru.html", currentPage: "/cronica", membru: { nume: "Membru", pfp: "/images/logo.png", pers: "", din: "", zileActive: 0, serie: 0, serieScris: 0, smaralde: 0, notita: "", rang: 0 } },
 ];
 
 function writePage(html, target) {
@@ -90,7 +91,7 @@ function writePage(html, target) {
 for (const page of PAGES) {
   const html = await ejs.renderFile(
     path.join(VIEWS, `${page.view}.ejs`),
-    { ...baseLocals, currentPage: page.currentPage },
+    { ...baseLocals, currentPage: page.currentPage, membru: page.membru },
     { root: VIEWS },
   );
 
