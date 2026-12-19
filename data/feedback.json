@@ -1,1 +1,37 @@
-{"dislike":0,"like":0,"voters":{}}
+{
+  "voters": {
+    "295687ec81224cb4509bf8a33ec24f1c04476ce028523bd9c2bfaa76e2011973": {
+      "choice": null,
+      "at": 1797708630029
+    },
+    "03de01c8ea6900ed4267a06c442647548dcf120f727b395ffd32b623d5a8974e": {
+      "choice": null,
+      "at": 1797204372895
+    },
+    "e0e8ab6abb73d2e930b43e6a5e1bf232adbdc28e82e1210829b14f828be3fc36": {
+      "choice": "dislike",
+      "at": 1797201169332
+    },
+    "78acd956759f0e6092389c7ffb8c113a8f623d0e7aa06e86f4a4ab287f43f5e9": {
+      "choice": null,
+      "at": 1797202486034
+    },
+    "6549a3d075a14be5bc9fa6d7c5987064f469559c52cdba6a6b3d4ee89b0b02e6": {
+      "choice": null,
+      "at": 1797204372895
+    },
+    "e2f2d488d4f6b22ae51ff4a2829ec94dbc041c591899fc4e49b6ffdd26cc2f6a": {
+      "choice": null,
+      "at": 1797204372895
+    },
+    "a8357a0c5ec8af6c11be89c34d714b964dd678ad03fd6b1264fae3302bdcb425": {
+      "choice": null,
+      "at": 1797204374248
+    },
+    "9c61681026cd471547f24a633f9197664d38d7c61e74403023e1172e07ba2aae": {
+      "choice": null,
+      "at": 1797383178446
+    }
+  },
+  "updatedAt": 1797708630029
+}
