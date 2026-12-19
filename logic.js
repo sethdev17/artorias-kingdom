@@ -182,7 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pollBox.hidden = true;
             return;
         }
-        if (titleEl) titleEl.textContent = isSaber ? '📊 Sondajul lui Saber' : '📊 Sondaj pe server';
+        if (titleEl) titleEl.textContent = isSaber ? '📊 Sondaj universal' : '📊 Sondaj pe server';
         if (questionEl) questionEl.textContent = poll.question;
         if (answersEl) {
             answersEl.textContent = '';
