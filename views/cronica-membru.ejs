@@ -60,7 +60,7 @@ fetch((location.hostname.includes('onrender')||location.hostname==='localhost'||
  const nume=decodeURIComponent(new URLSearchParams(location.search).get('nume')||location.pathname.split('/').pop());
  const m=(d.membri||[]).find(x=>x.nume===nume);
  if(!m)return;
- document.querySelector('.membru-rank').textContent='#'+m.rang;
+ document.querySelector('.membru-nume').textContent=m.nume;document.title=m.nume+' — Cronica lui Saber';document.querySelector('.membru-rank').textContent='#'+m.rang;
  document.querySelector('.membru-avatar').src=m.avatar;
  document.querySelector('.pastila').textContent=m.personalitate;
  document.querySelector('.membru-meta').textContent='În Regat din '+m.din+' · '+m.zileActive+' zile active';
