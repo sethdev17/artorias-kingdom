@@ -449,6 +449,7 @@
     if (!assets) return;
 
     var theme = data.theme || assets.name || "normal";
+    if (typeof data.snowSeason === "boolean") window.__AK_SNOW = data.snowSeason;
     var changed = theme !== lastTheme;
     lastTheme = theme;
 
@@ -482,10 +483,10 @@
 
     // Tema s-a schimbat din mers (prin curl): butonul de efecte trebuie
     // să se adapteze fără reîncărcare (ex: normal -> halloween).
-    if (changed) {
+    if (changed || typeof data.snowSeason === "boolean") {
       window.__AK_THEME = theme;
       window.dispatchEvent(
-        new CustomEvent("ak:theme-changed", { detail: { theme: theme } }),
+        new CustomEvent("ak:theme-changed", { detail: { theme: theme, snowSeason: window.__AK_SNOW === true } }),
       );
     }
   }

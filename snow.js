@@ -61,7 +61,9 @@
   var button = null;
   var hint = null;
 
+  var snowSeason = window.__AK_SNOW === true;
   function themeModes(theme) {
+    if (theme === "normal" && snowSeason) return ["off", "snow", "blizzard"];
     return THEME_MODES[theme] || [];
   }
 
@@ -646,8 +648,148 @@
 
   // (Re)configurează totul pentru o temă: la încărcarea paginii și
   // ori de câte ori tema se schimbă din mers (ak:theme-changed).
+
+  // --- Sfântul Valentin: petale-inimă + săgeata lui Cupidon, fără buton ---
+  var valTimer = null;
+  function stopValentine() {
+    if (valTimer) { clearInterval(valTimer); valTimer = null; }
+    document.querySelectorAll(".ak-valentine").forEach(function(e){ e.remove(); });
+  }
+  function startValentine() {
+    stopValentine();
+    if (prefersReducedMotion()) return;
+    var style = document.createElement("style");
+    style.className = "ak-valentine";
+    style.textContent = ".ak-petal{position:fixed;top:-30px;z-index:9998;pointer-events:none;color:#ff7aa8;animation:ak-fall linear forwards;text-shadow:0 0 8px #ff4d7e88}@keyframes ak-fall{to{transform:translateY(110vh) rotate(320deg)}}.ak-arrow{position:fixed;z-index:9999;pointer-events:none;font-size:34px;filter:drop-shadow(0 0 6px #ff4d7e)}.ak-inlove{animation:ak-loveglow 3.4s ease-in-out forwards}@keyframes ak-loveglow{0%{filter:drop-shadow(0 0 0 #ff4d7e00) saturate(1)}18%{filter:drop-shadow(0 0 22px #ff4d7ecc) saturate(1.45)}55%{filter:drop-shadow(0 0 14px #ff7aa8aa) saturate(1.3)}100%{filter:drop-shadow(0 0 0 #ff4d7e00) saturate(1)}}.ak-heartburst{position:fixed;z-index:10000;pointer-events:none;color:#ff5c8a;font-size:20px;animation:ak-burst 2.6s ease-out forwards}@keyframes ak-burst{to{transform:translateY(-70px) scale(1.6);opacity:0}}";
+    document.head.appendChild(style);
+    function petal() {
+      var e = document.createElement("div");
+      e.className = "ak-petal ak-valentine";
+      e.innerHTML = "<svg width='26' height='26' viewBox='0 0 24 24'><defs><linearGradient id='pg' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#ffb3c9'/><stop offset='1' stop-color='#ff4d7e'/></linearGradient></defs><path d='M12 21 C5 15 2 11 2 7.5 C2 4.5 4.5 2 7.5 2 C9.5 2 11.2 3 12 4.5 C12.8 3 14.5 2 16.5 2 C19.5 2 22 4.5 22 7.5 C22 11 19 15 12 21Z' fill='url(#pg)' opacity='.92'/></svg>";
+      e.style.left = Math.random() * 100 + "vw";
+      e.style.fontSize = (12 + Math.random() * 16) + "px";
+      e.style.opacity = .45 + Math.random() * .5;
+      e.style.animationDuration = (7 + Math.random() * 7) + "s";
+      document.body.appendChild(e);
+      setTimeout(function(){ e.remove(); }, 15000);
+    }
+    for (var i = 0; i < 14; i++) setTimeout(petal, i * 450);
+    function arrow() {
+      var logo = document.querySelector(".logo-text-image");
+      var saber = document.querySelector("#saber-avatar");
+      var pool = [];
+      if (logo) pool.push({ el: logo, kind: "logo" });
+      if (saber) pool.push({ el: saber, kind: "saber" });
+      var pick = pool.length && Math.random() < .7 ? pool[Math.floor(Math.random() * pool.length)] : null;
+      var fromLeft = Math.random() < .5;
+      var sx = fromLeft ? -110 : innerWidth + 110;
+      var sy = 60 + Math.random() * innerHeight * .45;
+      var tx, ty;
+      if (pick) {
+        var r = pick.el.getBoundingClientRect();
+        var a0 = Math.random() * Math.PI * 2;
+        tx = r.left + r.width / 2 + Math.cos(a0) * r.width / 2;
+        ty = r.top + r.height / 2 + Math.sin(a0) * r.height / 2;
+        // Vine perpendicular pe contur, ca într-o țintă: pornește pe
+        // direcția normalei din punctul de impact, spre exterior.
+        var reach = Math.max(innerWidth, innerHeight);
+        sx = tx + Math.cos(a0) * reach;
+        sy = ty + Math.sin(a0) * reach;
+      } else {
+        tx = fromLeft ? innerWidth + 140 : -140;
+        ty = sy + 140 + Math.random() * 220;
+      }
+      var a = document.createElement("div");
+      a.className = "ak-arrow ak-valentine";
+      a.innerHTML = "<svg width='92' height='30' viewBox='0 0 92 30'><path d='M8 15 H74' stroke='#c98a3d' stroke-width='4' stroke-linecap='round'/><path d='M74 6 L90 15 L74 24 L79 15Z' fill='#e8b04b' stroke='#a86f1f'/><path d='M8 15 L2 4 L16 9 L12 15 L16 21 L2 26Z' fill='#ff8fab'/><path d='M46 8 C43 4 37 6 38 10 C39 13 43 15 46 18 C49 15 53 13 54 10 C55 6 49 4 46 8Z' fill='#ff4d7e'/></svg>";
+      a.style.width = "92px"; a.style.height = "30px"; a.style.marginLeft = "-84px"; a.style.marginTop = "-15px"; a.style.transformOrigin = "84px 15px";
+      a.style.left = sx + "px"; a.style.top = sy + "px";
+      document.body.appendChild(a);
+      var ang = Math.atan2(ty - sy, tx - sx) * 180 / Math.PI;
+      var dist = Math.hypot(tx - sx, ty - sy);
+      var dur = Math.max(1200, dist * 1.25);
+      var anim = a.animate([
+        { transform: "translate(0,0) rotate(" + ang + "deg)", opacity: 0 },
+        { transform: "translate(" + (tx - sx) * .12 + "px," + (ty - sy) * .12 + "px) rotate(" + ang + "deg)", opacity: 1, offset: .12 },
+        { transform: "translate(" + (tx - sx) + "px," + (ty - sy) + "px) rotate(" + ang + "deg)", opacity: pick ? 1 : 0 }
+      ], { duration: dur, easing: "cubic-bezier(.25,.6,.35,1)", fill: "forwards" });
+      anim.onfinish = function() {
+        if (!pick) { a.remove(); return; }
+        var hit = pick.el;
+        a.animate([
+          { transform: "translate(" + (tx - sx) + "px," + (ty - sy) + "px) rotate(" + (ang - 6) + "deg)", opacity: 1 },
+          { transform: "translate(" + (tx - sx) + "px," + (ty - sy) + "px) rotate(" + (ang + 4) + "deg)", opacity: 1 },
+          { transform: "translate(" + (tx - sx) + "px," + (ty - sy) + "px) rotate(" + (ang - 2) + "deg)", opacity: 1 },
+          { transform: "translate(" + (tx - sx) + "px," + (ty - sy) + "px) rotate(" + ang + "deg)", opacity: 1 }
+        ], { duration: 600, easing: "ease-out", fill: "forwards" });
+        hit.animate([{ transform: "translateX(0)" }, { transform: "translateX(3px)" }, { transform: "translateX(-2px)" }, { transform: "translateX(0)" }], { duration: 340 });
+        hit.classList.add("ak-inlove");
+        for (var j = 0; j < 7; j++) {
+          var h = document.createElement("div");
+          h.className = "ak-heartburst ak-valentine"; h.textContent = "♥";
+          h.style.left = (tx + (Math.random() * 90 - 45)) + "px";
+          h.style.top = (ty + (Math.random() * 40 - 20)) + "px";
+          document.body.appendChild(h);
+          setTimeout(function(el){ return function(){ el.remove(); }; }(h), 2700);
+        }
+        setTimeout(function() {
+          a.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1000, easing: "ease-in-out", fill: "forwards" }).onfinish = function(){ a.remove(); };
+          setTimeout(function(){ hit.classList.remove("ak-inlove"); }, 700);
+        }, 2600);
+      };
+    }
+    valTimer = setInterval(function(){ petal(); if (Math.random() < .28) arrow(); }, 1400);
+    setTimeout(arrow, 2500);
+  }
+
+
+  // --- Primăvară: petale căzând + fluturi, fără buton ---
+  function startSpring() {
+    stopValentine();
+    if (prefersReducedMotion()) return;
+    var style = document.createElement("style");
+    style.className = "ak-valentine";
+    style.textContent = ".ak-spetal{position:fixed;top:-30px;z-index:9998;pointer-events:none;animation:ak-fall linear forwards}.ak-butterfly{position:fixed;z-index:9999;pointer-events:none;transition:opacity 1s ease}";
+    document.head.appendChild(style);
+    function petal() {
+      var e = document.createElement("div");
+      e.className = "ak-spetal ak-valentine";
+      var colors = ["#ffb3c9", "#ffd9ec", "#fff3b0", "#c8f2c0"];
+      var c = colors[Math.floor(Math.random() * colors.length)];
+      e.innerHTML = "<svg width='22' height='22' viewBox='0 0 24 24'><path d='M12 2 C17 7 17 14 12 22 C7 14 7 7 12 2Z' fill='" + c + "' opacity='.9'/></svg>";
+      e.style.left = Math.random() * 100 + "vw";
+      e.style.animationDuration = (8 + Math.random() * 7) + "s";
+      document.body.appendChild(e);
+      setTimeout(function(){ e.remove(); }, 16000);
+    }
+    function butterfly() {
+      var b = document.createElement("div");
+      b.className = "ak-butterfly ak-valentine";
+      b.innerHTML = "<svg width='34' height='26' viewBox='0 0 34 26'><ellipse cx='9' cy='9' rx='8' ry='6' fill='#ffb3c9'/><ellipse cx='25' cy='9' rx='8' ry='6' fill='#c9a7eb'/><ellipse cx='10' cy='19' rx='6' ry='5' fill='#ffd9ec'/><ellipse cx='24' cy='19' rx='6' ry='5' fill='#b8e6ff'/><rect x='15.5' y='4' width='3' height='18' rx='1.5' fill='#5b4a68'/></svg>";
+      var sx = Math.random() < .5 ? -50 : innerWidth + 50;
+      var sy = 80 + Math.random() * innerHeight * .5;
+      b.style.left = sx + "px"; b.style.top = sy + "px"; b.style.opacity = "0";
+      document.body.appendChild(b);
+      requestAnimationFrame(function(){ b.style.opacity = "1"; });
+      var tx = sx < 0 ? innerWidth + 60 : -60;
+      var ty = sy + (Math.random() * 160 - 80);
+      var anim = b.animate([
+        { transform: "translate(0,0) rotate(0deg)" },
+        { transform: "translate(" + (tx - sx) * .35 + "px," + (ty - sy) * .35 - 40 + "px) rotate(-8deg)", offset: .35 },
+        { transform: "translate(" + (tx - sx) * .7 + "px," + (ty - sy) * .7 + 30 + "px) rotate(8deg)", offset: .7 },
+        { transform: "translate(" + (tx - sx) + "px," + (ty - sy) + "px) rotate(0deg)" }
+      ], { duration: 14000, easing: "ease-in-out", fill: "forwards" });
+      anim.onfinish = function(){ b.remove(); };
+    }
+    for (var i = 0; i < 12; i++) setTimeout(petal, i * 500);
+    valTimer = setInterval(function(){ petal(); if (Math.random() < .12) butterfly(); }, 1500);
+    setTimeout(butterfly, 3000);
+  }
+
   function configure(theme) {
     currentTheme = theme;
+    if (theme === "valentin") { stop(); removeGarland(); removePanel(); removeButton(); removeHint(); removeCanvas(); startValentine(); return; }
+    stopValentine();
     var modes = themeModes(theme);
 
     // Tema normală: niciun buton, niciun efect.
@@ -666,7 +808,7 @@
     if (!canvas) buildCanvas();
     if (!button) buildButton();
     if (!hint) buildHint();
-    hint.textContent = THEME_HINT[theme] || "";
+    hint.textContent = THEME_HINT[theme] || (snowSeason ? THEME_HINT.craciun : "");
 
     // Dacă vizitatorul are deja o alegere salvată valabilă pentru tema
     // asta, o respectăm. Altfel, la prima vizită pe temă pornește
@@ -681,7 +823,7 @@
         updateButton();
       }
     } else if (!prefersReducedMotion()) {
-      start(THEME_DEFAULT[theme]);
+      start(THEME_DEFAULT[theme] || "snow");
       if (!hintSeen(theme)) showHint();
     } else {
       mode = "off";
@@ -722,6 +864,7 @@
     window.addEventListener("ak:theme-changed", function (e) {
       var next =
         (e && e.detail && e.detail.theme) || window.__AK_THEME || "normal";
+      if (e && e.detail && typeof e.detail.snowSeason === "boolean") snowSeason = e.detail.snowSeason;
       configure(next);
     });
 

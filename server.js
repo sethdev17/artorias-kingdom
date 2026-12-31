@@ -24,6 +24,7 @@ import {
   getTheme,
   getThemeAssets,
   getThemeCss,
+  isSnowSeason,
   setThemeOverride,
   clearThemeOverride,
   setMaintenanceOverride,
@@ -292,6 +293,7 @@ app.use((req, res, next) => {
   res.locals.siteNotice = hardActive ? null : NOTICE;
   res.locals.theme = getThemeAssets();
   res.locals.themeCss = getThemeCss();
+  res.locals.snowSeason = isSnowSeason();
   res.locals.maintenance = maintenance;
   res.locals.siteMaintenance = maintenance;
   res.locals.maintenanceStaff = staff;
@@ -585,6 +587,7 @@ app.get("/api/site-state", (req, res) => {
     theme: getTheme(),
     themeAssets: getThemeAssets(),
     themeCss: getThemeCss(),
+    snowSeason: isSnowSeason(),
   });
 });
 
