@@ -24,7 +24,7 @@
 <script src="/saber-bubble.js" defer></script>
 <!-- Tema activă a site-ului, pentru efectele animate din snow.js:
      normal = fără buton, craciun = ninsoare/viscol, halloween = lilieci. -->
-<script>window.__AK_THEME = "<%= theme.name %>";</script>
+<script>window.__AK_THEME = "<%= theme.name %>"; window.__AK_SNOW = <%= typeof snowSeason !== "undefined" && snowSeason ? "true" : "false" %>;</script>
 <script src="/snow.js?v=20261219-2" defer></script>
 <script src="/site-notice.js?v=<%= encodeURIComponent((typeof siteNotice !== 'undefined' && siteNotice && siteNotice.version) ? siteNotice.version : '1') %>" defer></script>
 

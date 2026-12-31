@@ -225,7 +225,7 @@ const THEME_FILE = path.join(__dirname, "data", "theme.json");
 const COMMITTED_THEME_FILE = path.join(__dirname, "theme.json");
 const THEME_CACHE_MS = 1000;
 
-export const THEMES = ["normal", "craciun", "halloween"];
+export const THEMES = ["normal", "craciun", "halloween", "valentin", "primavara", "toamna"];
 
 const THEME_ASSETS = {
   normal: {
@@ -245,6 +245,33 @@ const THEME_ASSETS = {
     phBg1: "/images/ph-bg-1-v2.png",
     phBg2: "/images/ph-bg-2-v2.png",
     bg: "/images/bg-craciun.webp",
+  },
+  valentin: {
+    logo: "/images/ak-valentin.png",
+    welcome: "/images/welcome-valentin.gif",
+    pcBg1: "/images/pc-bg-1-v4.png",
+    pcBg2: "/images/pc-bg-2-v4.png",
+    phBg1: "/images/ph-bg-1-v4.png",
+    phBg2: "/images/ph-bg-2-v4.png",
+    bg: "/images/bg-normal.webp",
+  },
+  primavara: {
+    logo: "/images/ak-primavara.png",
+    welcome: "/images/welcome-primavara.gif",
+    pcBg1: "/images/pc-bg-1-v5.png",
+    pcBg2: "/images/pc-bg-2-v5.png",
+    phBg1: "/images/ph-bg-1-v5.png",
+    phBg2: "/images/ph-bg-2-v5.png",
+    bg: "/images/bg-normal.webp",
+  },
+  toamna: {
+    logo: "/images/ak-toamna.png",
+    welcome: "/images/welcome-toamna.gif",
+    pcBg1: "/images/pc-bg-1-v6.png",
+    pcBg2: "/images/pc-bg-2-v6.png",
+    phBg1: "/images/ph-bg-1-v6.png",
+    phBg2: "/images/ph-bg-2-v6.png",
+    bg: "/images/bg-normal.webp",
   },
   halloween: {
     logo: "/images/ak-halloween.png",
@@ -314,12 +341,34 @@ function readCommittedTheme() {
  *   3. theme.json din repo (tema implicită de sezon, versionată)
  *   4. "normal"
  */
+// Calendarul temelor (ora României): Crăciun 23 dec – 6 ian,
+// Halloween 20 oct – 2 nov, în rest normal. Curl-ul manual câștigă mereu.
+function bucharestMonthDay(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", { month: "2-digit", day: "2-digit", timeZone: "Europe/Bucharest" }).formatToParts(now);
+  const m = Number(parts.find(x => x.type === "month")?.value);
+  const d = Number(parts.find(x => x.type === "day")?.value);
+  return m * 100 + d;
+}
+export function calendarTheme(now = new Date()) {
+  const md = bucharestMonthDay(now);
+  if (md >= 1223 || md <= 106) return "craciun";
+  if (md >= 207 && md <= 214) return "valentin";
+  if (md >= 301 && md <= 831) return "primavara";
+  if (md >= 901 && md <= 1019) return "toamna";
+  if (md >= 1020 && md <= 1102) return "halloween";
+  return "normal";
+}
+// Sezonul de ninsoare: 1 dec – 28 feb, indiferent de temă.
+export function isSnowSeason(now = new Date()) {
+  const md = bucharestMonthDay(now);
+  return md >= 1201 || md <= 228;
+}
 export function getTheme() {
   const override = readThemeOverride();
   if (override) return override;
   const env = String(process.env.SITE_THEME ?? "").trim().toLowerCase();
   if (THEMES.includes(env)) return env;
-  return readCommittedTheme();
+  return calendarTheme();
 }
 
 /** Numele temei + căile imaginilor ei (cu /images/...). */
@@ -334,14 +383,35 @@ export function getThemeAssets() {
  */
 export function getThemeCss() {
   const assets = getThemeAssets();
-  return [
-    `html { background: #141414; } body.kingdom { background-color: transparent; }`,
+  const valentinCss = assets.name === "primavara" ? `
+    header.top-bar .logo-link { position: relative; display: inline-block; }
+    header.top-bar .logo-text-image { transition: transform .45s cubic-bezier(.2,.8,.3,1.2), filter .45s ease; }
+    header.top-bar .logo-link:hover .logo-text-image { transform: scale(1.08) rotate(2deg); filter: drop-shadow(0 0 16px #8fe388) saturate(1.3); }
+    header.top-bar .logo-link::before, header.top-bar .logo-link::after { content: "✿"; position: absolute; color: #ffd9ec; opacity: 0; pointer-events: none; text-shadow: 0 0 10px #ff9ec7; }
+    header.top-bar .logo-link::before { left: 6px; top: 2px; font-size: 16px; }
+    header.top-bar .logo-link::after { right: 2px; top: 14px; font-size: 12px; }
+    header.top-bar .logo-link:hover::before { opacity: 1; animation: ak-logo-heart 1.1s ease-out infinite; }
+    header.top-bar .logo-link:hover::after { opacity: 1; animation: ak-logo-heart 1.1s .35s ease-out infinite; }
+    @keyframes ak-logo-heart { 0% { transform: translateY(4px) scale(.7) rotate(0deg); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateY(-16px) scale(1.15) rotate(40deg); opacity: 0; } }
+  ` : assets.name === "valentin" ? `
+    header.top-bar .logo-link { position: relative; display: inline-block; }
+    header.top-bar .logo-text-image { transition: transform .45s cubic-bezier(.2,.8,.3,1.2), filter .45s ease; }
+    header.top-bar .logo-link:hover .logo-text-image { transform: scale(1.08) rotate(-2deg); filter: drop-shadow(0 0 16px #ff4d7e) saturate(1.35); }
+    header.top-bar .logo-link::before, header.top-bar .logo-link::after { content: "♥"; position: absolute; color: #ff5c8a; opacity: 0; pointer-events: none; text-shadow: 0 0 10px #ff4d7e; transition: opacity .3s ease; }
+    header.top-bar .logo-link::before { left: 6px; top: 2px; font-size: 16px; }
+    header.top-bar .logo-link::after { right: 2px; top: 14px; font-size: 12px; }
+    header.top-bar .logo-link:hover::before { opacity: 1; animation: ak-logo-heart 1.1s ease-out infinite; }
+    header.top-bar .logo-link:hover::after { opacity: 1; animation: ak-logo-heart 1.1s .35s ease-out infinite; }
+    @keyframes ak-logo-heart { 0% { transform: translateY(4px) scale(.7); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateY(-16px) scale(1.15); opacity: 0; } }
+  ` : "";
+  return [valentinCss,
+    `html { background: #101010; } body.kingdom { background-color: #121212; } .ak-bg { display: none; }`,
     // Fundalul real al temei, pe tot ecranul, întunecat ca textul să se citească.
     // Caracterele temei stau peste fundal, în același strat fix.
     // .ak-bg e stilizat complet aici, inline, nu doar în main.css: telefoanele
     // țin main.css/snow.js vechi în cache, dar HTML-ul și stilul temei vin
     // proaspete, deci fundalul apare și fără ștergerea cache-ului.
-    `body.kingdom::before { content: ""; position: fixed; inset: 0; z-index: -1; background-image: url('${assets.pcBg1}'), url('${assets.pcBg2}'); background-position: top left, bottom right; background-size: 20%, 30%; background-repeat: no-repeat; } .ak-bg { position: fixed; inset: 0; z-index: -2; background-image: url('${assets.bg}'); background-position: center; background-size: cover; background-repeat: no-repeat; filter: brightness(.8); pointer-events: none; }`,
+    `body.kingdom::before { content: ""; position: fixed; inset: 0; z-index: -1; background-image: url('${assets.pcBg1}'), url('${assets.pcBg2}'); background-position: top left, bottom right; background-size: 20%, 30%; background-repeat: no-repeat; }`,
     `@media (min-width: 768px) { body.kingdom { background-image: url('${assets.pcBg1}'), url('${assets.pcBg2}'); } }`,
     `@media (max-width: 767px) { body.kingdom::before { top: 0; margin-left: 0; opacity: 1; z-index: 1; background-image: url('${assets.phBg1}'); background-position: top left; background-size: 125px auto; background-position: top 175px left -8px; } body.kingdom.scrolled::before { opacity: 1; } body.kingdom::after { background-image: url('${assets.phBg2}'); background-position: bottom right; background-size: 140px auto; } }`,
   ].join("\n");
